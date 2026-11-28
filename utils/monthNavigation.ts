@@ -37,7 +37,7 @@ export function monthPickerLabel({ year, month }: Month, now = new Date()) {
 }
 
 /**
- * What the warning banner says while a month other than the current one is
+ * What the warning bubble says while a month other than the current one is
  * selected, or null on the current month.
  */
 export function otherMonthNotice(selected: Month, now = new Date()) {
@@ -47,7 +47,7 @@ export function otherMonthNotice(selected: Month, now = new Date()) {
 
   return {
     message: difference < 0 ? 'Previous month' : 'Future month',
-    action: `Tap to return to ${monthPickerLabel(current, now)}`,
+    action: `Back to ${monthPickerLabel(current, now)}`,
     current,
   }
 }

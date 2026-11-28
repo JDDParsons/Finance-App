@@ -41,10 +41,11 @@ test('names the month, adding the year only for other years', () => {
   assert.equal(monthPickerLabel({ year: 2025, month: 12 }, now), 'December 2025')
 })
 
-test('the month picker is arrows around the month, without a popover', async () => {
+test('the month picker is a heading over labelled previous and next buttons', async () => {
   const picker = await read('app/components/MonthSelector.vue')
 
-  assert.match(picker, /aria-label="Previous month"[\s\S]*monthPickerLabel\(shown\)[\s\S]*aria-label="Next month"/)
+  assert.match(picker, /<h2[\s\S]*text-3xl[\s\S]*monthPickerLabel\(shown, now\)[\s\S]*<\/h2>/)
+  assert.match(picker, /<\/h2>[\s\S]*aria-label="Previous month"[\s\S]*Previous\s+<\/UButton>[\s\S]*aria-label="Next month"[\s\S]*Next\s+<UIcon/)
   assert.doesNotMatch(picker, /UPopover|MONTHS_ABBR/)
 })
 
@@ -83,7 +84,7 @@ test('warns on any month but the current one', () => {
   assert.equal(otherMonthNotice({ year: 2026, month: 11 }, now), null)
   assert.deepEqual(otherMonthNotice({ year: 2026, month: 10 }, now), {
     message: 'Previous month',
-    action: 'Tap to return to November',
+    action: 'Back to November',
     current: { year: 2026, month: 11 },
   })
   assert.equal(otherMonthNotice({ year: 2025, month: 12 }, now).message, 'Previous month')
@@ -92,21 +93,19 @@ test('warns on any month but the current one', () => {
   assert.equal(otherMonthNotice({ year: 2025, month: 11 }, now).message, 'Previous month')
 })
 
-test('every page with the month picker shows the banner between it and the header', async () => {
+test('the way back to the current month is a bubble in the heading row', async () => {
+  const picker = await read('app/components/MonthSelector.vue')
+
+  assert.match(picker, /<\/h2>\s*<button\s+v-if="notice"[\s\S]*?rounded-full bg-yellow-300[\s\S]*?@click="select\(notice\.current\)"/)
   for (const page of ['home', 'budgets/index', 'budgets/[id]', 'budgets/create', 'cashflow/index', 'savings/index']) {
-    const source = await read(`app/pages/${page}.vue`)
-    assert.match(source, /<AppHeader [^\n]*\/>\s+<OtherMonthBanner \/>[\s\S]*<MonthSelector \/>/, page)
+    assert.doesNotMatch(await read(`app/pages/${page}.vue`), /OtherMonthBanner/, page)
   }
 })
 
-test('tapping the banner returns to the current month, and the sync notice moves out of its way', async () => {
-  const banner = await read('app/components/OtherMonthBanner.vue')
+test('the month picker moves down while the sync notice shows', async () => {
   const app = await read('app/app.vue')
   const css = await read('app/assets/css/main.css')
 
-  assert.match(banner, /@click="returnToCurrentMonth"/)
-  assert.match(banner, /appData\.selectMonth\(year, month\)/)
-  assert.match(banner, /bg-yellow-300/)
   assert.match(app, /data-sync-notice/)
-  assert.match(css, /html:has\(\[data-month-banner\]\) \[data-sync-notice\]/)
+  assert.match(css, /html:has\(\[data-sync-notice\]\) \[data-month-picker\]/)
 })

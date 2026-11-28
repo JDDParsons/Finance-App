@@ -298,11 +298,10 @@ const compactCardUi = {
 <template>
   <div class="min-h-screen">
     <AppHeader title="Summary" />
-    <OtherMonthBanner />
 
     <UContainer class="max-w-none">
         <!-- Outside the content below, so a month without data can still be left -->
-        <div class="flex justify-center pt-3">
+        <div class="pt-3">
             <MonthSelector />
         </div>
 

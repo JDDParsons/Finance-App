@@ -50,10 +50,9 @@ watch(
 <template>
   <div class="min-h-screen">
     <AppHeader title="Budgets" />
-    <OtherMonthBanner />
 
     <UContainer class="max-w-none lg:px-0">
-      <div class="flex justify-center pt-3">
+      <div class="pt-3 lg:px-4">
         <MonthSelector />
       </div>
 
