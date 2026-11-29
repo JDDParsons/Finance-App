@@ -8,11 +8,9 @@ test('home dashboard uses compact spacing between and within cards', async () =>
   const cumulativeChart = await readFile(new URL('../app/components/home/CumulativeSpendingChart.vue', import.meta.url), 'utf8')
 
   assert.match(homePage, /grid grid-cols-2 gap-3 pb-28 pt-3/)
-  assert.match(homePage, /body: 'p-3 sm:p-4'/)
-  assert.equal(homePage.match(/:ui="compactCardUi"/g)?.length, 2)
   assert.match(homePage, /donutIncome\.value\.amount - totalExpenses\.value/)
   assert.match(homePage, /totalExpenses\.value \/ Math\.max\(donutIncome\.value\.amount, 1\)/)
-  assert.match(homePage, />Total expenses and income<\/h3>/)
+  assert.match(homePage, /title="Total expenses and income"/)
   assert.match(homePage, /grid grid-cols-3 gap-2 text-center/)
   assert.doesNotMatch(homePage, /expenseMoMChange/)
   assert.match(homePage, /categoryLabels: \['Expenses', 'Remaining'\]/)

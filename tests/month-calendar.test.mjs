@@ -80,7 +80,7 @@ test('the calendar sits below the remaining card on mobile and tablet', async ()
 test('the calendar borders today, marks income and no longer colours days by spending', async () => {
   const calendar = await readFile(new URL('../app/components/home/DailySpendingCalendar.vue', import.meta.url), 'utf8')
 
-  assert.match(calendar, /rounded-2xl[^"]*shadow-lg[^"]*lg:hidden/)
+  assert.match(calendar, /<HomeGlowCard title="Daily activity"[^>]*lg:hidden/)
   assert.match(calendar, /cell\.isToday\s+\? 'border-green-500/)
   assert.match(calendar, /v-if="cell\.income"/)
   assert.match(calendar, /cell\.income\.isPlanned/)

@@ -7,6 +7,7 @@ import CumulativeSpendingChart from '~/components/home/CumulativeSpendingChart.v
 import DailySpendingCalendar from '~/components/home/DailySpendingCalendar.vue'
 import DailySpendingFigure from '~/components/home/DailySpendingFigure.vue'
 import { resolveDonutIncome } from '../../utils/homeChart'
+import { chartGradient } from '../../utils/chartGradient'
 
 useHead({ title: 'Home | Budgify' })
 import { Doughnut } from 'vue-chartjs'
@@ -181,34 +182,36 @@ const chartData = computed(() => {
     labels.push(budget?.name ?? 'No budget')
     data.push(total)
     if (budgetId === '__none__') {
-      backgroundColors.push(`${NO_BUDGET_COLOR}60`)
+      backgroundColors.push(`${NO_BUDGET_COLOR}80`)
     } else {
       const color = budget?.color ?? FALLBACK_PALETTE[fallbackIdx++ % FALLBACK_PALETTE.length]
-      backgroundColors.push(`${color}60`)
+      backgroundColors.push(`${color}cc`)
     }
   }
 
   // Append the Remaining slice
   labels.push('Remaining')
   data.push(chartRemaining.value)
-  backgroundColors.push(`${chartColors.value.remaining}99`)
+  backgroundColors.push(`${chartColors.value.remaining}cc`)
 
   return {
     labels,
     datasets: [
       {
         categoryLabels: ['Expenses', 'Remaining'],
-        backgroundColor: [
-          `${chartColors.value.expenses}99`,
-          `${chartColors.value.remaining}99`,
-        ],
+        // The two totals glow from light to deep, like the cards above
+        backgroundColor: ({ chart, dataIndex }) => chartGradient(chart, 'across', dataIndex === 0
+          ? ['#fbbf24', '#ea580c']
+          : ['#4ade80', '#059669']),
         borderWidth: 0,
+        borderRadius: 6,
         data: [totalExpenses.value, chartRemaining.value],
       },
       {
         categoryLabels: labels,
         backgroundColor: backgroundColors,
         borderWidth: 0,
+        borderRadius: 4,
         data,
       },
     ],
@@ -290,9 +293,14 @@ const chartOptions = {
   },
 }
 
-const compactCardUi = {
-  body: 'p-3 sm:p-4',
-}
+const wholeDollars = (value) =>
+  `$${value.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}`
+
+const chartFigures = computed(() => [
+  { label: 'Total expenses', value: wholeDollars(totalExpenses.value), tone: 'text-amber-500 dark:text-amber-400' },
+  { label: donutIncome.value.label, value: wholeDollars(donutIncome.value.amount), tone: 'text-highlighted' },
+  { label: 'Remaining funds', value: wholeDollars(chartRemaining.value), tone: 'text-green-600 dark:text-green-400' },
+])
 </script>
 
 <template>
@@ -329,10 +337,11 @@ const compactCardUi = {
                     :budgets="store.budgets"
                 />
 
-                <UCard class="col-span-2 shadow lg:col-span-1" :ui="compactCardUi">
-                    <h3 class="text-center font-semibold">Total expenses and income</h3>
-                    <h4 class="text-center text-sm">{{ statusMessage.subtitle }}</h4>
-
+                <HomeGlowCard
+                    title="Total expenses and income"
+                    :subtitle="statusMessage.subtitle"
+                    class="col-span-2 lg:col-span-1"
+                >
                     <div v-if="store.loading" class="mx-auto h-[200px] w-full max-w-sm">
                         <USkeleton class="w-full h-full opacity-40" style="border-radius: 50% 50% 0 0 / 100% 100% 0 0;" />
                     </div>
@@ -342,27 +351,25 @@ const compactCardUi = {
                         <GaugeNeedle :angle="needleAngle" :color="chartColors.expenses" />
                     </div>
 
-                    <div class="mt-2 grid grid-cols-3 gap-2 text-center">
-                        <div>
-                            <p class="text-xs text-gray-400">Total expenses</p>
-                            <p class="font-semibold text-warning">${{ totalExpenses.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 0 }) }}</p>
+                    <dl class="mt-2 grid grid-cols-3 gap-2 text-center">
+                        <div
+                            v-for="figure in chartFigures"
+                            :key="figure.label"
+                            class="flex min-w-0 flex-col justify-between gap-1 rounded-xl bg-gray-500/5 px-1 py-2 dark:bg-white/5"
+                        >
+                            <dt class="text-[10px] font-bold uppercase leading-tight tracking-wide text-muted">{{ figure.label }}</dt>
+                            <dd class="text-lg font-extrabold leading-none tracking-tight tabular-nums max-[374px]:text-base" :class="figure.tone">{{ figure.value }}</dd>
                         </div>
-                        <div>
-                            <p class="text-xs text-gray-400">{{ donutIncome.label }}</p>
-                            <p class="font-semibold">${{ donutIncome.amount.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 0 }) }}</p>
-                        </div>
-                        <div>
-                            <p class="text-xs text-gray-400">Remaining funds</p>
-                            <p class="font-semibold text-primary">${{ chartRemaining.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 0 }) }}</p>
-                        </div>
-                    </div>
-                </UCard>
+                    </dl>
+                </HomeGlowCard>
 
-                <UCard class="col-span-2 shadow lg:col-span-1" :ui="compactCardUi">
-                    <h3 class="text-center font-semibold">Cumulative trends</h3>
-                    <h4 class="text-center text-sm">Compare your spending to previous months</h4>
-                    <CumulativeSpendingChart />
-                </UCard>
+                <HomeGlowCard
+                    title="Cumulative trends"
+                    subtitle="Compare your spending to previous months"
+                    class="col-span-2 lg:col-span-1"
+                >
+                    <CumulativeSpendingChart class="mt-3" />
+                </HomeGlowCard>
 
                 <DailySpendingFigure
                     :year="store.selectedMonth.year"

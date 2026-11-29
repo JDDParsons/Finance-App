@@ -63,15 +63,7 @@ function transactionColor(budgetId: string | null) {
 </script>
 
 <template>
-  <!-- Shaped and lit like the remaining card above, on a plain background -->
-  <figure class="relative isolate col-span-2 overflow-hidden rounded-2xl bg-default p-4 shadow-lg shadow-emerald-600/15 ring-1 ring-green-500/20 lg:hidden">
-    <div class="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(circle_at_85%_0%,rgb(92_204_133/0.16),transparent_50%)]" />
-
-    <figcaption>
-      <h3 class="text-2xl font-extrabold tracking-tight">Daily activity</h3>
-      <p class="text-sm font-semibold text-muted">{{ monthLabel }}</p>
-    </figcaption>
-
+  <HomeGlowCard title="Daily activity" :subtitle="monthLabel" class="col-span-2 lg:hidden">
     <div class="mt-3 grid grid-cols-7" aria-hidden="true">
       <span
         v-for="weekday in weekdays"
@@ -133,5 +125,5 @@ function transactionColor(budgetId: string | null) {
         Planned income
       </span>
     </div>
-  </figure>
+  </HomeGlowCard>
 </template>

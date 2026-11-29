@@ -13,6 +13,7 @@ import {
 } from 'chart.js'
 import { useFinanceStore } from '~/stores/finance'
 import { useHitsApi } from '~/composables/api/useHitsApi'
+import { chartGradient } from '../../../utils/chartGradient'
 
 ChartJS.register(CategoryScale, LinearScale, LineElement, PointElement, Title, Tooltip, Legend, Filler)
 
@@ -132,37 +133,54 @@ const spendingChartData = computed(() => {
   )
 })
 
+// A soft glow under this month's line, so it stands out from the reference lines.
+const spendingGlowPlugin = {
+  id: 'spendingGlow',
+  beforeDatasetDraw(chart: any, args: { index: number }) {
+    if (chart.data.datasets[args.index]?.label !== 'Spending') return
+    chart.ctx.save()
+    chart.ctx.shadowColor = 'rgba(249, 115, 22, 0.65)'
+    chart.ctx.shadowBlur = 12
+  },
+  afterDatasetDraw(chart: any, args: { index: number }) {
+    if (chart.data.datasets[args.index]?.label === 'Spending') chart.ctx.restore()
+  },
+}
+
 const chartData = computed(() => ({
   labels: Array.from({ length: displayedDays.value }, (_, i) => `${i + 1}`),
   datasets: [
     {
       label: 'Daily budgeted income',
       data: cumulativeDailyBudgetedIncome.value,
-      borderColor: 'rgba(34, 197, 94, 0.55)',
+      borderColor: 'rgba(34, 197, 94, 0.85)',
       borderDash: [6, 5],
       backgroundColor: 'transparent',
       fill: {
         target: 1,
-        above: 'rgba(34, 197, 94, 0.15)',
+        above: 'rgba(34, 197, 94, 0.18)',
         below: 'transparent',
       },
       tension: 0.3,
       pointRadius: 0,
       pointHoverRadius: 4,
-      borderWidth: 1.5,
+      borderWidth: 2,
       order: 2,
     },
     {
       label: 'Spending',
       data: spendingChartData.value,
-      borderColor: '#F59E0B',
-      backgroundColor: 'transparent',
-      fill: false,
+      borderColor: ({ chart }: { chart: any }) => chartGradient(chart, 'across', ['#fbbf24', '#f97316']),
+      // Fades out below the line
+      backgroundColor: ({ chart }: { chart: any }) =>
+        chartGradient(chart, 'down', ['rgba(245, 158, 11, 0.35)', 'rgba(245, 158, 11, 0)']),
+      fill: 'origin',
+      borderWidth: 3,
       tension: 0.3,
       pointRadius: spendingPointRadii.value,
       pointHoverRadius: 7,
       pointBackgroundColor: '#F59E0B',
-      pointBorderColor: '#F59E0B',
+      pointBorderColor: '#FFFFFF',
       pointBorderWidth: 2,
     },
     ...(cumulativeAverageSpending.value ? [{
@@ -246,23 +264,22 @@ const chartOptions = computed(() => ({
 
       <template v-else>
         <div class="h-44 lg:h-[215px]">
-          <Line ref="lineChart" :data="chartData" :options="chartOptions" />
+          <Line ref="lineChart" :data="chartData" :options="chartOptions" :plugins="[spendingGlowPlugin]" />
         </div>
-        <div class="flex items-center justify-between gap-3 mb-3">
-          <div class="flex w-full flex-wrap items-center justify-center gap-x-4 gap-y-2 text-xs text-muted">
-            <span class="flex items-center gap-1.5">
-              <span class="inline-block w-4 h-0.5 bg-amber-400 rounded-full"></span>
-              This month's spending
-            </span>
-            <span v-if="spendingAverage" class="flex items-center gap-1.5">
-              <span class="inline-block w-4 border-t-2 border-dashed border-gray-400"></span>
-              Average spending
-            </span>
-            <span class="flex items-center gap-1.5">
-              <span class="inline-block w-4 border-t-2 border-dashed border-green-500 opacity-60"></span>
-              Projected daily budgeted income
-            </span>
-          </div>
+        <!-- The legend, in the same tinted tiles as the cards' figures -->
+        <div class="mt-2 flex flex-wrap items-center justify-center gap-2 text-xs font-semibold text-muted">
+          <span class="flex items-center gap-1.5 rounded-full bg-gray-500/5 px-2.5 py-1 dark:bg-white/5">
+            <span class="inline-block h-1 w-4 rounded-full bg-linear-to-r from-amber-400 to-orange-500"></span>
+            This month's spending
+          </span>
+          <span v-if="spendingAverage" class="flex items-center gap-1.5 rounded-full bg-gray-500/5 px-2.5 py-1 dark:bg-white/5">
+            <span class="inline-block w-4 border-t-2 border-dashed border-gray-400"></span>
+            Average spending
+          </span>
+          <span class="flex items-center gap-1.5 rounded-full bg-gray-500/5 px-2.5 py-1 dark:bg-white/5">
+            <span class="inline-block w-4 border-t-2 border-dashed border-green-500"></span>
+            Projected daily budgeted income
+          </span>
         </div>
       </template>
     </template>
