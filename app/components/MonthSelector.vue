@@ -33,22 +33,28 @@ const current = computed(() => currentMonthTarget(shown.value, now.value))
 
 // The name slides in as soon as it changes. The page below follows when the new
 // month's data arrives, which can be later. Watching a number means a refresh of
-// the same month does not slide again.
+// the same month does not slide again. Only a month picked here slides: the app
+// also switches to the saved month while it launches, behind the splash screen.
+// A slide then is the likely cause of a doubled header in the installed iOS app,
+// seen only after launching on another month.
+let pickedMonthKey: number | null = null
 const heading = useTemplateRef('heading')
 const monthKey = ({ year, month }: Month) => year * 12 + month - 1
 const toMonth = (key: number) => ({ year: Math.floor(key / 12), month: (key % 12) + 1 })
 
 watch(() => monthKey(shown.value), (to, from) => {
-  if (heading.value) slideInMonth([heading.value], monthSlideDirection(toMonth(from), toMonth(to)))
+  if (to === pickedMonthKey && heading.value) slideInMonth([heading.value], monthSlideDirection(toMonth(from), toMonth(to)))
 }, { flush: 'post' })
 
 watch(() => monthKey(store.selectedMonth), (to, from) => {
+  if (to !== pickedMonthKey) return
   slideInMonth(document.querySelectorAll('[data-month-content]'), monthSlideDirection(toMonth(from), toMonth(to)))
 }, { flush: 'post' })
 
 async function select(target: Month | null) {
   if (!target) return
   selectionError.value = null
+  pickedMonthKey = monthKey(target)
   pending.value = target
   try {
     await appData.selectMonth(target.year, target.month)
