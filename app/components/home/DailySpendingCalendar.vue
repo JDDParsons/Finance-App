@@ -63,7 +63,7 @@ function transactionColor(budgetId: string | null) {
 </script>
 
 <template>
-  <HomeGlowCard title="Daily activity" :subtitle="monthLabel" class="col-span-2 lg:hidden">
+  <GlowCard title="Daily activity" :subtitle="monthLabel" class="col-span-2 lg:hidden">
     <div class="mt-3 grid grid-cols-7" aria-hidden="true">
       <span
         v-for="weekday in weekdays"
@@ -125,5 +125,5 @@ function transactionColor(budgetId: string | null) {
         Planned income
       </span>
     </div>
-  </HomeGlowCard>
+  </GlowCard>
 </template>

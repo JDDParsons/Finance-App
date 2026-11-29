@@ -52,81 +52,54 @@ const monthLabel = computed(() =>
 </script>
 
 <template>
-  <div class="rounded-2xl bg-gray-50 dark:bg-gray-800/60 border border-gray-200 dark:border-gray-700 p-4 mb-4">
-    <!-- Month heading -->
-    <p class="text-xs font-semibold text-gray-400 dark:text-gray-500 uppercase tracking-widest text-center mb-3">
-      {{ monthLabel }}
-    </p>
-
+  <!-- Laid out like the Home page's daily activity calendar -->
+  <GlowCard title="Income calendar" :subtitle="monthLabel">
     <!-- Day-of-week headers -->
-    <div class="grid grid-cols-7 mb-1">
+    <div class="mt-3 grid grid-cols-7">
       <span
         v-for="d in DAYS"
         :key="d"
-        class="text-center text-[10px] font-medium text-gray-400 dark:text-gray-500 pb-1"
+        class="pb-1.5 text-center text-[10px] font-bold uppercase tracking-wide text-green-600 dark:text-green-400"
       >
         {{ d }}
       </span>
     </div>
 
     <!-- Calendar grid -->
-    <div class="grid grid-cols-7 gap-y-1">
-      <div
-        v-for="(cell, i) in cells"
-        :key="i"
-        class="flex items-center justify-center"
-      >
-        <!-- Empty padding cell -->
-        <span v-if="cell === null" />
-
-        <!-- Day cell -->
+    <div class="grid grid-cols-7 gap-1">
+      <div v-for="(cell, i) in cells" :key="i" class="h-10 min-w-0">
+        <!-- Day cell; the others are empty padding -->
         <span
-          v-else
-          class="relative flex items-center justify-center w-8 h-8 rounded-full text-sm font-medium select-none transition-colors"
+          v-if="cell !== null"
+          class="flex size-full select-none items-center justify-center rounded-xl border-2 text-sm font-bold"
           :class="[
-            // Today ring — highest visual priority
-            cell === todayDay
-              ? 'ring-2 ring-primary-500 dark:ring-primary-400 text-primary-600 dark:text-primary-300 font-bold'
-              : '',
-            // Income day background
-            incomeDays.has(cell) && cell !== todayDay
-              ? 'bg-emerald-500/20 dark:bg-emerald-500/25 text-emerald-700 dark:text-emerald-300 font-semibold'
-              : '',
-            // Income + today combined
-            incomeDays.has(cell) && cell === todayDay
-              ? 'bg-emerald-500/20 dark:bg-emerald-500/25'
-              : '',
-            // Past days (before today in the current month) — dim slightly
-            isCurrentMonth && cell < todayDay && !incomeDays.has(cell)
-              ? 'text-gray-300 dark:text-gray-600'
-              : '',
-            // Future days or non-current-month days without income
-            !incomeDays.has(cell) && cell !== todayDay && !(isCurrentMonth && cell < todayDay)
-              ? 'text-gray-500 dark:text-gray-400'
-              : '',
+            cell === todayDay ? 'border-green-500' : 'border-transparent',
+            incomeDays.has(cell)
+              ? 'bg-linear-to-br from-green-500 to-emerald-700 text-white shadow-md shadow-emerald-600/25'
+              : cell === todayDay
+                ? 'bg-green-500/10 text-highlighted'
+                : isCurrentMonth && cell < todayDay
+                  ? 'bg-gray-500/5 text-dimmed dark:bg-white/5'
+                  : 'bg-gray-500/5 text-highlighted dark:bg-white/5',
           ]"
+          :aria-current="cell === todayDay ? 'date' : undefined"
         >
           {{ cell }}
-
-          <!-- Income dot indicator -->
-          <span
-            v-if="incomeDays.has(cell)"
-            class="absolute bottom-0.5 left-1/2 -translate-x-1/2 w-1 h-1 rounded-full bg-emerald-500 dark:bg-emerald-400"
-          />
+          <span v-if="incomeDays.has(cell)" class="sr-only">, income</span>
         </span>
       </div>
     </div>
 
     <!-- Legend -->
-    <div class="flex items-center gap-4 mt-3 justify-center">
-      <span class="flex items-center gap-1.5 text-xs text-gray-400 dark:text-gray-500">
-        <span class="w-3 h-3 rounded-full bg-emerald-500/30 border border-emerald-500/60 inline-block" />
+    <div class="mt-3 flex items-center justify-center gap-4 text-xs text-muted" aria-hidden="true">
+      <span class="flex items-center gap-1.5">
+        <span class="inline-block size-3 rounded bg-linear-to-br from-green-500 to-emerald-700" />
         Income date
       </span>
-      <span class="flex items-center gap-1.5 text-xs text-gray-400 dark:text-gray-500">
-        <span class="w-3 h-3 rounded-full ring-2 ring-primary-500 inline-block" />
+      <span class="flex items-center gap-1.5">
+        <span class="inline-block size-3 rounded border-2 border-green-500" />
         Today
       </span>
     </div>
-  </div>
+  </GlowCard>
 </template>

@@ -2,6 +2,8 @@
 import { useFinanceStore } from '~/stores/finance'
 import { useSavingsStore } from '~/stores/savings'
 import { useSavingsTrend } from '~/composables/useSavingsTrend'
+import { chartGradient } from '../../../utils/chartGradient'
+import { describeSavings } from '../../../utils/pageHeroes'
 
 useHead({ title: 'Savings | Budgify' })
 import { Bar } from 'vue-chartjs'
@@ -46,6 +48,7 @@ const currentMonthName = computed(() => MONTH_NAMES[financeStore.selectedMonth.m
 // Reverse so chart reads oldest → newest (left → right)
 // Exclude the current (incomplete) month from the chart when viewing the real current month
 const chartSpan = ref(6)
+const spanOptions = [3, 6, 12].map(span => ({ value: span, label: `${span}M` }))
 
 const chartMonths = computed(() => {
   const sliced = savingsStore.months.slice(0, chartSpan.value)
@@ -76,22 +79,24 @@ const chartData = computed(() => ({
       type: 'bar' as const,
       label: 'Monthly Savings',
       data: chartMonths.value.map((m: any) => m.hasData ? m.savings : null),
-      backgroundColor: chartMonths.value.map((m: any) =>
-        m.savings >= 0 ? 'rgba(34,197,94,0.7)' : 'rgba(234,179,8,0.7)'
+      // Light to deep, like the Home gauge: green for saved, amber for short
+      backgroundColor: ({ chart, dataIndex }: any) => chartGradient(chart, 'down',
+        (chartMonths.value[dataIndex]?.savings ?? 0) >= 0
+          ? ['#4ade80', '#059669']
+          : ['#fbbf24', '#ea580c']
       ),
-      borderColor: chartMonths.value.map((m: any) =>
-        m.savings >= 0 ? '#22c55e' : '#eab308'
-      ),
-      borderWidth: 1,
+      borderWidth: 0,
+      borderRadius: 6,
       order: 2
     },
     {
       type: 'line' as const,
       label: 'Cumulative Savings',
       data: cumulativeData.value,
-      borderColor: '#86efac',
-      backgroundColor: 'rgba(134,239,172,0.1)',
-      pointBackgroundColor: '#86efac',
+      borderColor: '#34d399',
+      backgroundColor: 'rgba(52,211,153,0.1)',
+      pointBackgroundColor: '#34d399',
+      borderWidth: 3,
       pointRadius: 4,
       tension: 0.3,
       fill: false,
@@ -118,7 +123,10 @@ const currentMonthOverlayPlugin = {
     if (height < 1) return
     ctx.save()
     ctx.beginPath()
-    ctx.rect(bx - bw / 2, top, bw, height)
+    // Rounded at the same end as the bar, where the browser can
+    const isSaved = bar.y <= bar.base
+    if (ctx.roundRect) ctx.roundRect(bx - bw / 2, top, bw, height, isSaved ? [6, 6, 0, 0] : [0, 0, 6, 6])
+    else ctx.rect(bx - bw / 2, top, bw, height)
     ctx.clip()
     ctx.strokeStyle = 'rgba(255,255,255,0.35)'
     ctx.lineWidth = 3
@@ -193,8 +201,8 @@ const unallocatedIncome = computed(() => totalIncome.value - totalBudgeted.value
 
 const isSlideoverOpen = ref(false)
 
-// Net savings note for the chart's visible range (excludes current pending month)
-const chartSummaryNote = computed(() => {
+// Net savings over the chart's visible range, for the card that heads the page
+const savingsHero = computed(() => {
   const allMonths = chartMonths.value.filter((m: any) => m.hasData)
   if (allMonths.length === 0) return null
   const total = allMonths.reduce((s: number, m: any) => s + m.savings, 0)
@@ -204,19 +212,12 @@ const chartSummaryNote = computed(() => {
   const since = oldest.year === currentYear
     ? MONTH_NAMES[oldest.month - 1]
     : `${MONTH_NAMES[oldest.month - 1]} ${oldest.year}`
-  const amt = '$' + Math.abs(total).toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 0 })
-  const positive = total >= 0
 
-  if (isCurrentRealMonth.value) {
-    const currentFull = MONTH_NAMES[financeStore.selectedMonth.month - 1]
-    return positive
-      ? { prefix: `Based on your budgets, you could save around `, amount: amt, suffix: ` from ${since} through end of ${currentFull}`, positive }
-      : { prefix: `You're on track to overspend `, amount: amt, suffix: ` since ${since} through end of ${currentFull}`, positive }
-  }
-
-  return positive
-    ? { prefix: "You saved ", amount: amt, suffix: ` from ${since}`, positive }
-    : { prefix: "You overspent ", amount: amt, suffix: ` from ${since}`, positive }
+  return describeSavings({
+    total,
+    since,
+    through: isCurrentRealMonth.value ? currentMonthName.value : null,
+  })
 })
 
 const { savingsTrend } = useSavingsTrend(chartMonths)
@@ -246,70 +247,53 @@ const compoundProjection = computed(() => {
         <MonthSelector />
       </div>
 
-    <div data-month-content class="pt-4 pb-28 lg:pb-6 flex flex-col gap-1">
+    <div data-month-content class="flex flex-col gap-3 pb-28 pt-4 lg:pb-6">
 
-      <!-- Savings trend summary -->
-      <div class="flex flex-col items-center text-center gap-1 pt-1">
+      <HeroCard
+        v-if="savingsHero"
+        :label="savingsHero.label"
+        :caption="savingsHero.caption"
+        :warning="savingsHero.warning"
+        :loading="savingsStore.loading"
+      >
+        <HomeCountUpAmount :amount="savingsHero.amount" />
+      </HeroCard>
+
+      <GlowCard title="Savings trend">
+        <!-- Savings trend summary -->
         <p
-          class="text-sm font-semibold"
-          :class="savingsTrend.tone === 'positive' ? 'text-green-500' : savingsTrend.tone === 'warning' ? 'text-yellow-500' : 'text-gray-400'"
+          class="text-sm font-bold"
+          :class="savingsTrend.tone === 'positive' ? 'text-green-600 dark:text-green-400' : savingsTrend.tone === 'warning' ? 'text-amber-500 dark:text-amber-400' : 'text-muted'"
         >{{ savingsTrend.headline }}</p>
-        <p class="text-xs text-gray-400 dark:text-gray-500 max-w-xs">{{ savingsTrend.subtitle }}</p>
-      </div>
+        <p class="text-xs text-muted">{{ savingsTrend.subtitle }}</p>
 
-      <!-- Savings chart -->
-      <div class="flex flex-col gap-1">
-        <div class="h-64 lg:h-96">
+        <div class="mt-3 h-64 lg:h-96">
           <USkeleton v-if="savingsStore.loading" class="w-full h-full rounded-xl" />
           <Bar v-else :data="chartData" :options="chartOptions" :plugins="[currentMonthOverlayPlugin]" />
         </div>
-        <div class="flex justify-center gap-1">
-          <button
-            v-for="span in [3, 6, 12]"
-            :key="span"
-            type="button"
-            class="px-3 py-1 text-xs font-medium rounded-full transition-colors"
-            :class="chartSpan === span
-              ? 'bg-green-500/15 border border-green-500 text-green-500'
-              : 'border border-transparent text-gray-400 dark:text-gray-500 hover:text-gray-600 dark:hover:text-gray-300'"
-            @click="chartSpan = span"
-          >
-            {{ span }}M
-          </button>
-        </div>
-        <p v-if="chartSummaryNote" class="text-center text-sm text-gray-400 dark:text-gray-500 mt-1">
-          {{ chartSummaryNote.prefix }}<span :class="chartSummaryNote.positive ? 'text-green-500' : 'text-yellow-500'" class="font-semibold">{{ chartSummaryNote.amount }}</span>{{ chartSummaryNote.suffix }}.
-        </p>
-        <div class="flex justify-center mt-2">
-          <button
-            type="button"
-            class="flex items-center gap-1.5 px-4 py-1.5 text-sm font-medium rounded-full text-blue-500 border border-blue-500/40 hover:bg-blue-500/10 transition-colors"
-            @click="isSlideoverOpen = true"
-          >
-            <UIcon name="heroicons:banknotes" class="w-4 h-4" />
-            View Breakdown
-          </button>
-        </div>
-      </div>
+
+        <SegmentedControl class="mx-auto mt-3 max-w-56" label="Months shown" :options="spanOptions" :selected="chartSpan" @select="chartSpan = $event" />
+
+        <UButton
+          color="neutral"
+          variant="soft"
+          icon="heroicons:banknotes"
+          class="mt-3 justify-center rounded-full font-bold"
+          block
+          @click="isSlideoverOpen = true"
+        >
+          View breakdown
+        </UButton>
+      </GlowCard>
 
       <!-- 10-year compound interest projection -->
-      <div v-if="compoundProjection" class="flex flex-col items-center mt-2 gap-2">
-        <p class="text-xs text-gray-400 dark:text-gray-500 text-center">If you invested these savings today...</p>
-        <div class="relative flex items-center justify-center w-36 h-36 rounded-full bg-green-500/10 border-4 border-green-500/60">
-          <div class="flex flex-col items-center gap-0.5">
-            <span class="text-2xl font-bold text-green-500 leading-tight">{{ compoundProjection.future }}</span>
-            <span class="text-xs text-green-400/80 font-medium">in 10 years</span>
-          </div>
-        </div>
-        <div class="flex flex-col items-center gap-1 text-center">
-          <p class="text-xs text-gray-500 dark:text-gray-400">
-            <span class="font-medium text-gray-600 dark:text-gray-300">{{ compoundProjection.principal }}</span> growing at 7% annual compound return
-          </p>
-          <p class="text-md text-gray-400 dark:text-gray-500">
-            That's <span class="text-green-500 font-medium">{{ compoundProjection.growth }}</span> in interest alone!
-          </p>
-        </div>
-      </div>
+      <GlowCard v-if="compoundProjection" title="If you invested today" subtitle="Your savings at a 7% annual compound return">
+        <dl class="mt-3 grid grid-cols-3 gap-2">
+          <StatTile label="Saved">{{ compoundProjection.principal }}</StatTile>
+          <StatTile label="Interest" tone="text-green-600 dark:text-green-400">{{ compoundProjection.growth }}</StatTile>
+          <StatTile label="In 10 years" tone="text-green-600 dark:text-green-400">{{ compoundProjection.future }}</StatTile>
+        </dl>
+      </GlowCard>
 
       <!-- Savings breakdown slideover -->
       <USlideover v-model:open="isSlideoverOpen" class="w-full sm:max-w-md">

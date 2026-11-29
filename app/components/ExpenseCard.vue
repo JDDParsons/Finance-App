@@ -376,7 +376,7 @@ function onClickCapture(event: MouseEvent) {
 </script>
 
 <template>
-    <div v-if="hit" ref="bounceTarget" class="relative rounded-lg" :class="{ 'overflow-hidden': swipeOffset < 0 || swiping }">
+    <div v-if="hit" ref="bounceTarget" class="relative rounded-2xl" :class="{ 'overflow-hidden': swipeOffset < 0 || swiping }">
         <!-- Choose budget -->
         <UModal v-model:open="choosingBudget">
             <template #content>
@@ -408,7 +408,7 @@ function onClickCapture(event: MouseEvent) {
         </div>
 
         <UCard
-            class="shadow"
+            class="rounded-2xl shadow-lg shadow-emerald-600/10 ring-green-500/20"
             :class="isOpen ? '' : 'cursor-pointer'"
             :style="{
                 borderLeft: `4px solid ${borderColor}`,

@@ -53,14 +53,16 @@ const trackStyle = computed(() => {
   return {}
 })
 
+// The budget's colour, lit from the top like the Home cards
 const cardStyle = computed(() => ({
-  backgroundColor: `${accentColor.value}12`,
-  borderColor: `${accentColor.value}26`
+  backgroundImage: `linear-gradient(to bottom, ${accentColor.value}33, ${accentColor.value}12)`,
+  borderColor: `${accentColor.value}66`,
+  boxShadow: `0 10px 18px -12px ${accentColor.value}`
 }))
 
 const iconWrapperStyle = computed(() => ({
-  backgroundColor: `${accentColor.value}1f`,
-  color: accentColor.value
+  backgroundColor: accentColor.value,
+  boxShadow: `0 4px 10px -2px ${accentColor.value}99`
 }))
 
 function formatCurrency(value: number) {
@@ -76,27 +78,27 @@ function formatCurrency(value: number) {
 <template>
   <button
     type="button"
-    class="group relative flex min-h-30 w-full flex-col items-center overflow-hidden rounded-2xl border px-4 pt-2 pb-5 text-center shadow-sm transition-transform duration-200 hover:-translate-y-0.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
+    class="group relative flex min-h-30 w-full flex-col items-center overflow-hidden rounded-2xl border px-2 pt-2 pb-5 text-center transition-transform duration-200 hover:-translate-y-0.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
     :style="cardStyle"
     :aria-label="`Open ${budget.name} budget`"
     @click="emit('select', budget.id)"
   >
-    <p class="line-clamp-2 text-xs font-semibold text-gray-700 dark:text-gray-100">
+    <p class="line-clamp-2 text-xs font-bold text-gray-800 dark:text-gray-100">
       {{ budget.name }}
     </p>
 
     <div
-      class="mt-1 flex size-10 items-center justify-center rounded-full ring-2 ring-white/70 dark:ring-white/10"
+      class="mt-1 flex size-10 items-center justify-center rounded-full text-white ring-2 ring-white/70 dark:ring-white/15"
       :style="iconWrapperStyle"
     >
       <UIcon :name="iconName" class="size-5" />
     </div>
 
-    <p class="mt-1 font-bold text-sm tracking-tight text-gray-900 dark:text-white">
+    <p class="mt-1 text-base font-extrabold leading-tight tracking-tight tabular-nums text-gray-900 dark:text-white">
       {{ formatCurrency(budgetAmount) }}
     </p>
 
-    <div class="absolute inset-x-4 bottom-3 h-1.5 overflow-hidden rounded-full bg-white/65 dark:bg-black/15" :style="trackStyle">
+    <div class="absolute inset-x-3 bottom-2.5 h-2 overflow-hidden rounded-full bg-gray-500/15 dark:bg-white/10" :style="trackStyle">
       <div
         class="h-full rounded-full transition-all duration-500"
         :style="{ width: `${barWidth}%`, backgroundColor: barColor }"
