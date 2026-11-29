@@ -28,8 +28,7 @@ test('nothing moves for the same month or with reduced motion', async (t) => {
   const element = { animate: () => { animations++; return { finished: Promise.resolve() } } }
   let reduced = false
   globalThis.window = { matchMedia: () => ({ matches: reduced }) }
-  globalThis.document = { documentElement: { style: { overflowX: '' } } }
-  t.after(() => { delete globalThis.window; delete globalThis.document })
+  t.after(() => { delete globalThis.window })
 
   slideInMonth([element, element], 1)
   assert.equal(animations, 2)
@@ -39,24 +38,42 @@ test('nothing moves for the same month or with reduced motion', async (t) => {
   assert.equal(animations, 2)
 })
 
-test('the page cannot scroll sideways until every slide has ended', async (t) => {
+test('only the box around the sliding content is clipped, until every slide in it has ended', async (t) => {
   const endings = []
-  const element = { animate: () => ({ finished: new Promise((resolve, reject) => endings.push({ resolve, reject })) }) }
-  const style = { overflowX: '' }
+  const box = { style: { overflowX: '' } }
+  const element = {
+    parentElement: box,
+    animate: () => ({ finished: new Promise((resolve, reject) => endings.push({ resolve, reject })) }),
+  }
   globalThis.window = { matchMedia: () => ({ matches: false }) }
-  globalThis.document = { documentElement: { style } }
-  t.after(() => { delete globalThis.window; delete globalThis.document })
+  // No document: the slide must not touch the page itself.
+  t.after(() => { delete globalThis.window })
   const settle = () => new Promise(resolve => setImmediate(resolve))
 
   slideInMonth([element, element], 1)
-  assert.equal(style.overflowX, 'clip')
+  assert.equal(box.style.overflowX, 'clip')
   endings[0].resolve()
   await settle()
-  assert.equal(style.overflowX, 'clip')
+  assert.equal(box.style.overflowX, 'clip')
   // A cancelled slide counts as ended too.
   endings[1].reject(new Error('cancelled'))
   await settle()
-  assert.equal(style.overflowX, '')
+  assert.equal(box.style.overflowX, '')
+})
+
+test('the slide never changes page-wide styles', async () => {
+  const source = await read('utils/monthSlide.ts')
+
+  assert.doesNotMatch(source, /documentElement|document\.body/)
+})
+
+test('only a month picked with the buttons slides, so launching on a saved month does not', async () => {
+  const picker = await read('app/components/MonthSelector.vue')
+
+  assert.match(picker, /let pickedMonthKey: number \| null = null/)
+  assert.match(picker, /if \(to === pickedMonthKey && heading\.value\) slideInMonth/)
+  assert.match(picker, /if \(to !== pickedMonthKey\) return\s+slideInMonth/)
+  assert.match(picker, /pickedMonthKey = monthKey\(target\)\s+pending\.value = target/)
 })
 
 test('every page with the month picker marks what slides', async () => {

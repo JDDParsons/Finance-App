@@ -19,16 +19,27 @@ export function monthSlideKeyframes(direction: -1 | 1) {
 
 export const MONTH_SLIDE_TIMING = { duration: 320, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
 
-let running = 0
+// How many slides are running inside each clipped box.
+const running = new WeakMap<HTMLElement, number>()
 
 /** Slides elements in, unless the device asks for reduced motion. Nothing stays on them afterwards. */
 export function slideInMonth(elements: Iterable<Element>, direction: -1 | 0 | 1) {
   if (!direction || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
   for (const element of elements) {
-    // While anything sits off to the side, the page must not scroll that way.
-    running++
-    document.documentElement.style.overflowX = 'clip'
-    const done = () => { if (--running === 0) document.documentElement.style.overflowX = '' }
+    // While the element sits off to the side, the page must not scroll that way.
+    // Only its parent is clipped: changing overflow on the page itself also
+    // changes how the body scrolls, which the pinned header depends on.
+    const box = element.parentElement
+    if (box) {
+      running.set(box, (running.get(box) ?? 0) + 1)
+      box.style.overflowX = 'clip'
+    }
+    const done = () => {
+      if (!box) return
+      const left = (running.get(box) ?? 1) - 1
+      running.set(box, left)
+      if (!left) box.style.overflowX = ''
+    }
     element.animate(monthSlideKeyframes(direction), MONTH_SLIDE_TIMING).finished.then(done, done)
   }
 }
