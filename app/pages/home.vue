@@ -7,6 +7,10 @@ import CumulativeSpendingChart from '~/components/home/CumulativeSpendingChart.v
 import DailySpendingCalendar from '~/components/home/DailySpendingCalendar.vue'
 import DailySpendingFigure from '~/components/home/DailySpendingFigure.vue'
 import { resolveDonutIncome } from '../../utils/homeChart'
+import { chartGradient } from '../../utils/chartGradient'
+import { createTooltipToggle } from '../../utils/chartTooltipToggle'
+import { gaugeGapPlugin } from '../../utils/gaugeGaps'
+import { groupSmallSections, otherMemberLines } from '../../utils/gaugeSections'
 
 useHead({ title: 'Home | Budgify' })
 import { Doughnut } from 'vue-chartjs'
@@ -157,6 +161,10 @@ function resolveChartColors() {
   if (warning && warning.startsWith('#')) chartColors.value.expenses = warning
 }
 
+// Both rings share one corner radius, so their sections look equally round
+const ARC_RADIUS = 6
+const gaugePlugins = [gaugeGapPlugin()]
+
 const chartData = computed(() => {
   const excludedSet = new Set(excludedExpenseIds.value)
 
@@ -172,43 +180,45 @@ const chartData = computed(() => {
   const sorted = [...budgetTotals.entries()].sort((a, b) => b[1] - a[1])
 
   let fallbackIdx = 0
-  const labels = []
-  const data = []
-  const backgroundColors = []
+  const budgetSections = sorted.map(([budgetId, total]) => {
+    if (budgetId === '__none__') return { label: 'No budget', amount: total, color: `${NO_BUDGET_COLOR}80` }
+    const budget = store.budgets.find(b => b.id === budgetId)
+    const color = budget?.color ?? FALLBACK_PALETTE[fallbackIdx++ % FALLBACK_PALETTE.length]
+    return { label: budget?.name ?? 'No budget', amount: total, color: `${color}cc` }
+  })
 
-  for (const [budgetId, total] of sorted) {
-    const budget = budgetId !== '__none__' ? store.budgets.find(b => b.id === budgetId) : null
-    labels.push(budget?.name ?? 'No budget')
-    data.push(total)
-    if (budgetId === '__none__') {
-      backgroundColors.push(`${NO_BUDGET_COLOR}60`)
-    } else {
-      const color = budget?.color ?? FALLBACK_PALETTE[fallbackIdx++ % FALLBACK_PALETTE.length]
-      backgroundColors.push(`${color}60`)
-    }
-  }
+  // Budgets too small to draw properly share one "Other" section
+  const spent = budgetSections.reduce((sum, section) => sum + Math.max(section.amount, 0), 0)
+  const sections = groupSmallSections(budgetSections, spent + chartRemaining.value)
+  const labels = sections.map(section => section.label)
+  const data = sections.map(section => section.amount)
+  const backgroundColors = sections.map(section => section.color)
+  const members = sections.map(section => section.members)
 
   // Append the Remaining slice
   labels.push('Remaining')
   data.push(chartRemaining.value)
-  backgroundColors.push(`${chartColors.value.remaining}99`)
+  backgroundColors.push(`${chartColors.value.remaining}cc`)
 
   return {
     labels,
     datasets: [
       {
         categoryLabels: ['Expenses', 'Remaining'],
-        backgroundColor: [
-          `${chartColors.value.expenses}99`,
-          `${chartColors.value.remaining}99`,
-        ],
+        // The two totals glow from light to deep, like the cards above
+        backgroundColor: ({ chart, dataIndex }) => chartGradient(chart, 'across', dataIndex === 0
+          ? ['#fbbf24', '#ea580c']
+          : ['#4ade80', '#059669']),
         borderWidth: 0,
+        borderRadius: ARC_RADIUS,
         data: [totalExpenses.value, chartRemaining.value],
       },
       {
         categoryLabels: labels,
+        members,
         backgroundColor: backgroundColors,
         borderWidth: 0,
+        borderRadius: ARC_RADIUS,
         data,
       },
     ],
@@ -228,42 +238,16 @@ const glowPlugin = {
   },
 }
 
-let activeDonutTooltip = null
-
-function toggleDonutTooltip(event, elements, chart) {
-  const activeElement = elements[0] ?? chart.tooltip?.getActiveElements()?.[0]
-  if (!activeElement) return
-
-  const key = `${activeElement.datasetIndex}:${activeElement.index}`
-  const position = { x: event.x ?? 0, y: event.y ?? 0 }
-
-  if (activeDonutTooltip === key) {
-    activeDonutTooltip = null
-    // Chart.js also handles click events internally. Clear after that handler
-    // finishes so it cannot immediately restore the tooltip we just closed.
-    setTimeout(() => {
-      chart.tooltip?.setActiveElements([], position)
-      chart.setActiveElements([])
-      chart.update('none')
-    }, 0)
-    return
-  }
-
-  activeDonutTooltip = key
-  const selectedElement = [{
-    datasetIndex: activeElement.datasetIndex,
-    index: activeElement.index,
-  }]
-  chart.tooltip?.setActiveElements(selectedElement, position)
-  chart.setActiveElements(selectedElement)
-  chart.update()
-}
+const donutTooltip = createTooltipToggle()
+const toggleDonutTooltip = donutTooltip.onClick
+// Another month's sections are new, so the first tap on one opens it
+watch(() => `${store.selectedMonth.year}-${store.selectedMonth.month}`, donutTooltip.reset)
 
 const chartOptions = {
   responsive: true,
   maintainAspectRatio: false,
   onClick: toggleDonutTooltip,
-  cutout: '78%',
+  cutout: '76%',
   circumference: 180,
   rotation: -90,
   radius:'90%',
@@ -285,14 +269,24 @@ const chartOptions = {
           const value = ctx.parsed
           return ` $${value.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
         },
+        afterBody: (items) => {
+          const item = items[0]
+          const members = item?.dataset.members?.[item.dataIndex]
+          return members ? otherMemberLines(members, wholeDollars) : []
+        },
       },
     },
   },
 }
 
-const compactCardUi = {
-  body: 'p-3 sm:p-4',
-}
+const wholeDollars = (value) =>
+  `$${value.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}`
+
+const chartFigures = computed(() => [
+  { label: 'Total expenses', value: wholeDollars(totalExpenses.value), tone: 'text-amber-500 dark:text-amber-400' },
+  { label: donutIncome.value.label, value: wholeDollars(donutIncome.value.amount), tone: 'text-highlighted' },
+  { label: 'Remaining funds', value: wholeDollars(chartRemaining.value), tone: 'text-green-600 dark:text-green-400' },
+])
 </script>
 
 <template>
@@ -321,6 +315,32 @@ const compactCardUi = {
                     :loading="store.loading"
                 />
 
+                <HomeGlowCard
+                    title="Expenses and income"
+                    :subtitle="statusMessage.subtitle"
+                    class="col-span-2 lg:col-span-1"
+                >
+                    <div v-if="store.loading" class="mx-auto h-[200px] w-full max-w-sm">
+                        <USkeleton class="w-full h-full opacity-40" style="border-radius: 50% 50% 0 0 / 100% 100% 0 0;" />
+                    </div>
+
+                    <div v-else class="relative isolate mx-auto h-[200px] w-full max-w-sm">
+                        <Doughnut class="relative z-20" :data="chartData" :options="chartOptions" :plugins="gaugePlugins" />
+                        <GaugeNeedle :angle="needleAngle" :color="chartColors.expenses" />
+                    </div>
+
+                    <dl class="mt-2 grid grid-cols-3 gap-2 text-center">
+                        <div
+                            v-for="figure in chartFigures"
+                            :key="figure.label"
+                            class="flex min-w-0 flex-col justify-between gap-1 rounded-xl bg-gray-500/5 px-1 py-2 dark:bg-white/5"
+                        >
+                            <dt class="text-[10px] font-bold uppercase leading-tight tracking-wide text-muted">{{ figure.label }}</dt>
+                            <dd class="text-lg font-extrabold leading-none tracking-tight tabular-nums max-[374px]:text-base" :class="figure.tone">{{ figure.value }}</dd>
+                        </div>
+                    </dl>
+                </HomeGlowCard>
+
                 <DailySpendingCalendar
                     :year="store.selectedMonth.year"
                     :month="store.selectedMonth.month"
@@ -329,40 +349,13 @@ const compactCardUi = {
                     :budgets="store.budgets"
                 />
 
-                <UCard class="col-span-2 shadow lg:col-span-1" :ui="compactCardUi">
-                    <h3 class="text-center font-semibold">Total expenses and income</h3>
-                    <h4 class="text-center text-sm">{{ statusMessage.subtitle }}</h4>
-
-                    <div v-if="store.loading" class="mx-auto h-[200px] w-full max-w-sm">
-                        <USkeleton class="w-full h-full opacity-40" style="border-radius: 50% 50% 0 0 / 100% 100% 0 0;" />
-                    </div>
-
-                    <div v-else class="relative isolate mx-auto h-[200px] w-full max-w-sm">
-                        <Doughnut class="relative z-20" :data="chartData" :options="chartOptions" />
-                        <GaugeNeedle :angle="needleAngle" :color="chartColors.expenses" />
-                    </div>
-
-                    <div class="mt-2 grid grid-cols-3 gap-2 text-center">
-                        <div>
-                            <p class="text-xs text-gray-400">Total expenses</p>
-                            <p class="font-semibold text-warning">${{ totalExpenses.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 0 }) }}</p>
-                        </div>
-                        <div>
-                            <p class="text-xs text-gray-400">{{ donutIncome.label }}</p>
-                            <p class="font-semibold">${{ donutIncome.amount.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 0 }) }}</p>
-                        </div>
-                        <div>
-                            <p class="text-xs text-gray-400">Remaining funds</p>
-                            <p class="font-semibold text-primary">${{ chartRemaining.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 0 }) }}</p>
-                        </div>
-                    </div>
-                </UCard>
-
-                <UCard class="col-span-2 shadow lg:col-span-1" :ui="compactCardUi">
-                    <h3 class="text-center font-semibold">Cumulative trends</h3>
-                    <h4 class="text-center text-sm">Compare your spending to previous months</h4>
-                    <CumulativeSpendingChart />
-                </UCard>
+                <HomeGlowCard
+                    title="Cumulative trends"
+                    subtitle="Compare your spending to previous months"
+                    class="col-span-2 lg:col-span-1"
+                >
+                    <CumulativeSpendingChart class="mt-3" />
+                </HomeGlowCard>
 
                 <DailySpendingFigure
                     :year="store.selectedMonth.year"
