@@ -2,6 +2,7 @@
 param(
     [switch]$RestartSupabase,
     [switch]$SkipMigrations,
+    [switch]$SkipSeed,
     [switch]$OpenBrowser
 )
 
@@ -141,6 +142,23 @@ try {
         & $supabaseCli migration up --local
         if ($LASTEXITCODE -ne 0) {
             throw 'Unable to apply pending local Supabase migrations.'
+        }
+    }
+
+    if (-not $SkipSeed) {
+        # Adds the test account, its password for Test login and sample data up to today.
+        # It runs inside the local database container, so it cannot reach a hosted database.
+        Write-Host 'Updating the local test account and sample data...' -ForegroundColor Cyan
+        $databaseContainer = "supabase_db_$projectId"
+        foreach ($seedFile in 'seed.sql', 'seed.local.sql') {
+            & docker cp (Join-Path $PSScriptRoot "supabase\$seedFile") "${databaseContainer}:/tmp/$seedFile"
+            if ($LASTEXITCODE -ne 0) {
+                throw "Unable to copy $seedFile into the local database container."
+            }
+            & docker exec $databaseContainer psql -U postgres -q -1 -v ON_ERROR_STOP=1 -f "/tmp/$seedFile"
+            if ($LASTEXITCODE -ne 0) {
+                throw "Unable to apply $seedFile. Use -SkipSeed to start without it."
+            }
         }
     }
 

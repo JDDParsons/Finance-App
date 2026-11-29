@@ -52,6 +52,37 @@ To run only Nuxt with values already in your environment: `npm run dev`.
 
 A `Dockerfile` and `docker-compose.yml` run the dev server in a container attached to the local Supabase Docker network (`supabase_network_Finance-App`). They use `.env.docker`. Start local Supabase first (for example with `run-app.ps1`), since the container joins its network. `docker-compose.yml` is listed in `.gitignore`.
 
+### Test login
+
+A **Test login** button on the sign-in page signs in to the test account, `test@budgify.ca`, without a code. It shows only:
+
+- **In local development** (`npm run dev` or `run-app.ps1`) against a database on this computer or a private network. It does not show when Nuxt is pointed at a hosted database.
+- **On Vercel previews** that have `NUXT_TEST_LOGIN_PASSWORD` set to at least 20 characters.
+
+It is always off in production. The rules are in `utils/testLogin.ts`.
+
+Local and previews use the same account and sample data (`supabase/seed.sql`), but each database has its own copy. The sample data covers this month and the 11 before it, up to the day the script runs, leaving July out. Running it again only adds rows; it also adds back sample rows that were deleted.
+
+**Local:** `run-app.ps1` runs `seed.sql` and `seed.local.sql` on every start (skip with `-SkipSeed`). `seed.local.sql` sets a public password, so never run it on a hosted database.
+
+**Previews (one-time setup).** Previews use the hosted database, so the test household lives there beside real data, separated by the row-level security rules.
+
+1. In the Supabase SQL editor, run all of `supabase/seed.sql`. Run it again whenever the sample data should catch up to today.
+2. Create a new random password of at least 20 characters in a password manager. Then run this in the SQL editor with your password in place of the placeholder. Do not save the query, and never commit the password.
+
+   ```sql
+   update auth.users
+   set encrypted_password = extensions.crypt('REPLACE_WITH_YOUR_PASSWORD', extensions.gen_salt('bf')),
+       updated_at = now()
+   where id = 'a1b2c3d4-1234-5678-abcd-000000000001'
+     and email = 'test@budgify.ca';
+   ```
+
+3. In Vercel, add the environment variable `NUXT_TEST_LOGIN_PASSWORD` with the same password, for the **Preview** environment only.
+4. Redeploy the preview. Existing deployments do not pick up new variables.
+
+Keep Vercel Authentication on for previews: anyone who can open a preview can use Test login. Keep Git Fork Protection on too, and only authorize a fork's deployment after reviewing it. To turn Test login off for previews, remove the variable and redeploy; to also block the password itself, run the SQL above with a new password that you do not save.
+
 ### Environment variables
 
 There is no `.env.example`. Variables are read in `nuxt.config.ts`:
@@ -61,6 +92,7 @@ There is no `.env.example`. Variables are read in `nuxt.config.ts`:
 | `NUXT_PUBLIC_SUPABASE_URL` | Supabase project URL (browser and server) |
 | `NUXT_PUBLIC_SUPABASE_ANON_KEY` | Supabase anon/publishable key |
 | `NUXT_SUPABASE_SERVICE_ROLE_KEY` | Server only. Used by the login-code route and the keep-alive cron (and, in local dev, passed in by `run-app.ps1`) |
+| `NUXT_TEST_LOGIN_PASSWORD` | Server only, Vercel **Preview** only. The test account's password for [Test login](#test-login). Not needed locally |
 | `CRON_SECRET` | Server only. At least 16 random characters; guards `/api/cron/keep-alive` |
 | `NUXT_APP_BASE_URL` | Optional. Defaults to `/`. See below |
 | `NUXT_PUBLIC_IS_MOBILE` | Optional. `true` enables the mobile flag in runtime config |

@@ -1,5 +1,5 @@
 <script setup>
-import { validateCode } from '~/composables/supabase'
+import { signInWithTestLogin, validateCode } from '~/composables/supabase'
 import { resolveSession } from '~/composables/supabase/session'
 
 useHead({ title: 'Budgify' })
@@ -11,6 +11,9 @@ const emailError = ref('');
 const loading = ref(false);
 const pin = ref('');
 const codeRequested = ref(false);
+// Only local development and Vercel previews offer it; the server decides.
+const testLoginEnabled = ref(false);
+const testLoginLoading = ref(false);
 
 watch(email, () => { emailError.value = ''; });
 
@@ -25,8 +28,28 @@ onMounted(async () => {
     const auth = await resolveSession()
     if (auth.state !== 'signed-out') {
         await navigateTo('/home');
+        return;
     }
+    testLoginEnabled.value = await $fetch('/api/auth/test-login')
+        .then(result => result.enabled === true)
+        .catch(() => false);
 });
+
+async function handleTestLogin() {
+    testLoginLoading.value = true;
+    try {
+        await signInWithTestLogin();
+        await navigateTo('/home');
+    } catch (err) {
+        toast.add({
+            title: 'Test login failed',
+            description: err?.data?.message || err?.message || 'Unknown error',
+            color: 'error',
+        });
+    } finally {
+        testLoginLoading.value = false;
+    }
+}
 
 async function handleSendVerificationCode() {
     loading.value = true;
@@ -126,6 +149,18 @@ async function handleVerificationCode() {
                                 :loading="loading"
                             >
                                 Send verification code
+                            </UButton>
+                            <UButton
+                                v-if="testLoginEnabled"
+                                class="mt-3 w-full justify-center"
+                                color="neutral"
+                                variant="outline"
+                                size="lg"
+                                :loading="testLoginLoading"
+                                :disabled="loading"
+                                @click="handleTestLogin"
+                            >
+                                Test login
                             </UButton>
                         </div>
                     </div>
