@@ -120,8 +120,8 @@ header[data-slot="root"] {
   --ui-header-height: calc(env(safe-area-inset-top) + 4rem + var(--header-drop));
 }
 
-/* On a month other than the current one, a banner sits under the header
-   (OtherMonthBanner.vue). The sync notice moves down so it does not cover it. */
-html:has([data-month-banner]) [data-sync-notice] {
-  top: calc(env(safe-area-inset-top, 0px) + 6rem + var(--header-drop));
+/* The sync notice hangs below the header. While it shows, the month picker moves
+   down so the notice does not cover the month or the way back to the current one. */
+html:has([data-sync-notice]) [data-month-picker] {
+  margin-top: 1.5rem;
 }

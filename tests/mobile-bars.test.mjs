@@ -18,7 +18,6 @@ test('what sits under the header allows for the taller header', async () => {
   const sideNav = await read('app/components/SideNav.vue')
 
   assert.match(css, /@utility top-below-header \{[^}]*var\(--header-drop\)/)
-  assert.match(css, /\[data-sync-notice\] \{[^}]*var\(--header-drop\)/)
   assert.match(sideNav, /top-\[calc\(var\(--ui-header-height\)\+var\(--header-drop\)\)\]/)
 })
 

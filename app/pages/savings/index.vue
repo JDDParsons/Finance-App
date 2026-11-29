@@ -240,14 +240,13 @@ const compoundProjection = computed(() => {
 <template>
   <div class="min-h-screen">
     <AppHeader title="Savings" />
-    <OtherMonthBanner />
 
     <UContainer class="max-w-none">
-      <div class="flex justify-center pt-3">
+      <div class="pt-3">
         <MonthSelector />
       </div>
 
-    <div class="pt-4 pb-28 lg:pb-6 flex flex-col gap-1">
+    <div data-month-content class="pt-4 pb-28 lg:pb-6 flex flex-col gap-1">
 
       <!-- Savings trend summary -->
       <div class="flex flex-col items-center text-center gap-1 pt-1">
