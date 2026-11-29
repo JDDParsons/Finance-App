@@ -202,8 +202,11 @@ const chartData = computed(() => {
 
   return {
     labels,
+    // vue-chartjs tells the rings apart by `label` when the data changes. Without
+    // one, the inner ring is rebuilt on every update and animates a second time.
     datasets: [
       {
+        label: 'Totals',
         categoryLabels: ['Expenses', 'Remaining'],
         // The two totals glow from light to deep, like the cards above
         backgroundColor: ({ chart, dataIndex }) => chartGradient(chart, 'across', dataIndex === 0
@@ -214,6 +217,7 @@ const chartData = computed(() => {
         data: [totalExpenses.value, chartRemaining.value],
       },
       {
+        label: 'Budgets',
         categoryLabels: labels,
         members,
         backgroundColor: backgroundColors,
@@ -282,10 +286,11 @@ const chartOptions = {
 const wholeDollars = (value) =>
   `$${value.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}`
 
+// `id` stays put when the income label changes, so its figure counts on from the old one
 const chartFigures = computed(() => [
-  { label: 'Total expenses', value: wholeDollars(totalExpenses.value), tone: 'text-amber-500 dark:text-amber-400' },
-  { label: donutIncome.value.label, value: wholeDollars(donutIncome.value.amount), tone: 'text-highlighted' },
-  { label: 'Remaining funds', value: wholeDollars(chartRemaining.value), tone: 'text-green-600 dark:text-green-400' },
+  { id: 'expenses', label: 'Total expenses', amount: totalExpenses.value, tone: 'text-amber-500 dark:text-amber-400' },
+  { id: 'income', label: donutIncome.value.label, amount: donutIncome.value.amount, tone: 'text-highlighted' },
+  { id: 'remaining', label: 'Remaining funds', amount: chartRemaining.value, tone: 'text-green-600 dark:text-green-400' },
 ])
 </script>
 
@@ -332,11 +337,13 @@ const chartFigures = computed(() => [
                     <dl class="mt-2 grid grid-cols-3 gap-2 text-center">
                         <div
                             v-for="figure in chartFigures"
-                            :key="figure.label"
+                            :key="figure.id"
                             class="flex min-w-0 flex-col justify-between gap-1 rounded-xl bg-gray-500/5 px-1 py-2 dark:bg-white/5"
                         >
                             <dt class="text-[10px] font-bold uppercase leading-tight tracking-wide text-muted">{{ figure.label }}</dt>
-                            <dd class="text-lg font-extrabold leading-none tracking-tight tabular-nums max-[374px]:text-base" :class="figure.tone">{{ figure.value }}</dd>
+                            <dd class="text-lg font-extrabold leading-none tracking-tight tabular-nums max-[374px]:text-base" :class="figure.tone">
+                                <HomeCountUpAmount :amount="store.loading ? null : figure.amount" />
+                            </dd>
                         </div>
                     </dl>
                 </HomeGlowCard>
