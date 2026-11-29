@@ -315,14 +315,6 @@ const chartFigures = computed(() => [
                     :loading="store.loading"
                 />
 
-                <DailySpendingCalendar
-                    :year="store.selectedMonth.year"
-                    :month="store.selectedMonth.month"
-                    :hits="store.budgetHits"
-                    :income="store.income"
-                    :budgets="store.budgets"
-                />
-
                 <HomeGlowCard
                     title="Expenses and income"
                     :subtitle="statusMessage.subtitle"
@@ -348,6 +340,14 @@ const chartFigures = computed(() => [
                         </div>
                     </dl>
                 </HomeGlowCard>
+
+                <DailySpendingCalendar
+                    :year="store.selectedMonth.year"
+                    :month="store.selectedMonth.month"
+                    :hits="store.budgetHits"
+                    :income="store.income"
+                    :budgets="store.budgets"
+                />
 
                 <HomeGlowCard
                     title="Cumulative trends"

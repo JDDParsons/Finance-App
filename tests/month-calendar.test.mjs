@@ -69,11 +69,11 @@ test('shows income days, as planned only while they are still ahead', () => {
   assert.equal(days(cells).filter(cell => cell.income).length, 3)
 })
 
-test('the calendar sits below the remaining card on mobile and tablet', async () => {
+test('on mobile and tablet the calendar sits between the two charts', async () => {
   const homePage = await readFile(new URL('../app/pages/home.vue', import.meta.url), 'utf8')
 
   assert.match(homePage, /import DailySpendingCalendar from '~\/components\/home\/DailySpendingCalendar\.vue'/)
-  assert.match(homePage, /<HomeRemainingCard[\s\S]*<DailySpendingCalendar[\s\S]*Expenses and income[\s\S]*<DailySpendingFigure/)
+  assert.match(homePage, /<HomeRemainingCard[\s\S]*Expenses and income[\s\S]*<DailySpendingCalendar[\s\S]*Cumulative trends[\s\S]*<DailySpendingFigure/)
   assert.match(homePage, /<DailySpendingCalendar[^>]*:hits="store\.budgetHits"\s+:income="store\.income"\s+:budgets="store\.budgets"/)
 })
 
