@@ -129,7 +129,7 @@ function formatCurrency(value: number | string | null | undefined) {
         <MonthSelector />
       </div>
 
-      <div class="mb-6 flex items-center gap-3">
+      <div data-month-content class="mb-6 flex items-center gap-3">
         <UButton
           icon="heroicons-solid:arrow-left"
           color="neutral"
@@ -144,6 +144,7 @@ function formatCurrency(value: number | string | null | undefined) {
       </div>
 
       <div
+        data-month-content
         class="grid gap-6 lg:items-start"
         :class="availableLoading || existingError || store.availableBudgets.length > 0 ? 'lg:grid-cols-2' : 'lg:grid-cols-1'"
       >

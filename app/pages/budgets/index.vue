@@ -56,7 +56,7 @@ watch(
         <MonthSelector />
       </div>
 
-      <div class="mt-4 mb-2 lg:hidden">
+      <div data-month-content class="mt-4 mb-2 lg:hidden">
         <div class="mb-4 grid grid-cols-2 rounded-xl bg-gray-100 p-1 dark:bg-gray-800">
           <UButton :variant="selectedType === 'Expense' ? 'solid' : 'ghost'" block @click="selectType('Expense')">Expenses</UButton>
           <UButton :variant="selectedType === 'Income' ? 'solid' : 'ghost'" block @click="selectType('Income')">Income</UButton>
@@ -76,7 +76,7 @@ watch(
       </div>
 
       <template v-else>
-        <div class="grid grid-cols-3 gap-3 pb-28 sm:grid-cols-3 lg:hidden">
+        <div data-month-content class="grid grid-cols-3 gap-3 pb-28 sm:grid-cols-3 lg:hidden">
           <BudgetsBudgetCard
             v-for="budget in displayBudgets"
             :key="budget.id"
@@ -86,7 +86,7 @@ watch(
           <BudgetsAddBudgetCard @select="addBudget" />
         </div>
 
-        <div class="hidden pb-6 lg:block">
+        <div data-month-content class="hidden pb-6 lg:block">
           <BudgetsTable :budgets="desktopBudgets" @select="openBudget" @add="addBudget" />
         </div>
       </template>

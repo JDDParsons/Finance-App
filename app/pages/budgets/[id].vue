@@ -113,7 +113,7 @@ async function handleDeleteBudget() {
 
 
         <!-- Back + Title row -->
-        <div class="flex items-center gap-3 mb-6">
+        <div data-month-content class="flex items-center gap-3 mb-6">
             <UButton
                 icon="heroicons-solid:arrow-left"
                 color="neutral"
@@ -148,13 +148,13 @@ async function handleDeleteBudget() {
             />
         </div>
 
-        <div v-if="!budget" class="text-center py-20 text-gray-400">
+        <div data-month-content v-if="!budget" class="text-center py-20 text-gray-400">
             Budget not found.
         </div>
 
         <template v-else>
             <!-- Budget summary -->
-            <section class="mb-6 border-b border-gray-200 pb-6 dark:border-gray-800">
+            <section data-month-content class="mb-6 border-b border-gray-200 pb-6 dark:border-gray-800">
                 <div :class="hasBudgetHistory ? 'grid gap-6 lg:grid-cols-2 lg:items-center lg:gap-8' : ''">
                 <div>
                 <div class="grid grid-cols-3 gap-4 text-center mb-4">
@@ -254,7 +254,7 @@ async function handleDeleteBudget() {
             </section>
 
             <!-- Form + List stacked -->
-            <div class="flex flex-col gap-6">
+            <div data-month-content class="flex flex-col gap-6">
 
                 <!-- Expenses list -->
                 <BudgetsExpensesList

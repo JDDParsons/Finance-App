@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { useFinanceStore } from '~/stores/finance'
 import { adjacentMonth, monthPickerLabel, currentMonthTarget, type Month } from '../../utils/monthNavigation'
+import { monthSlideDirection, slideInMonth } from '../../utils/monthSlide'
 
 const store = useFinanceStore()
 const appData = useAppData()
@@ -30,6 +31,21 @@ const previous = computed(() => adjacentMonth(store.availableMonths, shown.value
 const next = computed(() => adjacentMonth(store.availableMonths, shown.value, 1, now.value))
 const current = computed(() => currentMonthTarget(shown.value, now.value))
 
+// The name slides in as soon as it changes. The page below follows when the new
+// month's data arrives, which can be later. Watching a number means a refresh of
+// the same month does not slide again.
+const heading = useTemplateRef('heading')
+const monthKey = ({ year, month }: Month) => year * 12 + month - 1
+const toMonth = (key: number) => ({ year: Math.floor(key / 12), month: (key % 12) + 1 })
+
+watch(() => monthKey(shown.value), (to, from) => {
+  if (heading.value) slideInMonth([heading.value], monthSlideDirection(toMonth(from), toMonth(to)))
+}, { flush: 'post' })
+
+watch(() => monthKey(store.selectedMonth), (to, from) => {
+  slideInMonth(document.querySelectorAll('[data-month-content]'), monthSlideDirection(toMonth(from), toMonth(to)))
+}, { flush: 'post' })
+
 async function select(target: Month | null) {
   if (!target) return
   selectionError.value = null
@@ -49,6 +65,7 @@ async function select(target: Month | null) {
   <div data-month-picker class="w-full">
     <!-- The month heads the page -->
     <h2
+      ref="heading"
       class="text-3xl font-extrabold leading-tight tracking-tight text-highlighted"
       :class="{ 'motion-safe:animate-pulse': pending }"
       aria-live="polite"

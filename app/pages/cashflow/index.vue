@@ -16,7 +16,7 @@ const transactionView = useTransactionViewStore()
       </div>
 
     <!-- Mobile/tablet: segmented transaction view -->
-    <div class="pb-28 lg:pb-6 lg:hidden">
+    <div data-month-content class="pb-28 lg:pb-6 lg:hidden">
       <div class="mt-4 mb-2">
         <div class="mb-4 grid grid-cols-3 rounded-xl bg-gray-100 p-1 dark:bg-gray-800">
           <UButton :variant="transactionView.selectedType === 'expense' ? 'solid' : 'ghost'" block @click="transactionView.selectType('expense')">Expenses</UButton>
@@ -31,7 +31,7 @@ const transactionView = useTransactionViewStore()
     </div>
 
     <!-- Desktop: combined table -->
-    <div class="hidden lg:block pb-6">
+    <div data-month-content class="hidden lg:block pb-6">
       <CashflowTransactionsTable />
     </div>
     </UContainer>
