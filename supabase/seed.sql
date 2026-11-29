@@ -1,7 +1,12 @@
 -- =============================================================
 -- Seed: test@budgify.ca test account with sample household data
--- Safe to re-run (ON CONFLICT DO NOTHING throughout)
--- Magic link login — catch emails at http://localhost:54324
+-- Used by local development and, once run on the hosted database, by previews.
+-- Safe to re-run (ON CONFLICT DO NOTHING throughout). It only adds rows for the
+-- test household. Run it again to add the months and days that have passed.
+-- Sample data covers this month and the 11 before it, up to today. July is left
+-- out (unless it is the current month) so there is a month with no data.
+-- It sets no password: see supabase/seed.local.sql and README, "Test login".
+-- Magic link login — catch local emails at http://localhost:54324
 -- =============================================================
 
 -- Fixed UUIDs for deterministic, referenceable seed data
@@ -127,10 +132,10 @@ VALUES
   ('a1b2c3d4-1234-5678-abcd-000000001004', 'Utilities',     'a1b2c3d4-1234-5678-abcd-000000000002', 'a1b2c3d4-1234-5678-abcd-000000000001', '#9C27B0', 'heroicons:bolt-solid', now()),
   ('a1b2c3d4-1234-5678-abcd-000000001005', 'Entertainment', 'a1b2c3d4-1234-5678-abcd-000000000002', 'a1b2c3d4-1234-5678-abcd-000000000001', '#E91E63', 'heroicons:film-solid', now()),
   ('a1b2c3d4-1234-5678-abcd-000000001006', 'Rent',          'a1b2c3d4-1234-5678-abcd-000000000002', 'a1b2c3d4-1234-5678-abcd-000000000001', '#607D8B', 'heroicons:home-solid', now())
-ON CONFLICT (id) DO NOTHING;
+ON CONFLICT DO NOTHING;
 
 -- ---------------------------------------------------------------
--- 7. Monthly budget periods (January through August 2026, excluding July)
+-- 7. Monthly budget periods (this month and the 11 before it)
 -- ---------------------------------------------------------------
 INSERT INTO "finance-app"."Budget_Period" (
   id, budget_id, date, amount, user_id, household_id, created_at
@@ -151,7 +156,11 @@ SELECT
   budget.household_id,
   now()
 FROM "finance-app"."Budgets" AS budget
-CROSS JOIN generate_series('2026-01-01'::date, '2026-08-01'::date, interval '1 month') AS month_start
+CROSS JOIN generate_series(
+  date_trunc('month', current_date) - interval '11 months',
+  date_trunc('month', current_date),
+  interval '1 month'
+) AS month_start
 WHERE budget.id IN (
   'a1b2c3d4-1234-5678-abcd-000000001001',
   'a1b2c3d4-1234-5678-abcd-000000001002',
@@ -160,11 +169,11 @@ WHERE budget.id IN (
   'a1b2c3d4-1234-5678-abcd-000000001005',
   'a1b2c3d4-1234-5678-abcd-000000001006'
 )
-AND month_start::date <> '2026-07-01'::date
-ON CONFLICT (id) DO NOTHING;
+AND (extract(month FROM month_start) <> 7 OR month_start = date_trunc('month', current_date))
+ON CONFLICT DO NOTHING;
 
 -- ---------------------------------------------------------------
--- 8. Bi-weekly income ($1,500 from January 7 through August 19, excluding July)
+-- 8. Bi-weekly income ($1,500, up to today)
 -- ---------------------------------------------------------------
 INSERT INTO "finance-app"."Budget_Hit" (
   id, amount, user_id, budget_id, date, entity, notes, type,
@@ -182,10 +191,11 @@ SELECT
   'a1b2c3d4-1234-5678-abcd-000000000003',
   'a1b2c3d4-1234-5678-abcd-000000000002',
   now()
-FROM generate_series('2026-01-07'::date, '2026-08-19'::date, interval '14 days') AS pay_date
-WHERE pay_date::date < '2026-07-01'::date
-   OR pay_date::date >= '2026-08-01'::date
-ON CONFLICT (id) DO NOTHING;
+-- Counted from a fixed payday, so running this again keeps the same dates
+FROM generate_series('2025-01-08'::date, current_date, interval '14 days') AS pay_date
+WHERE pay_date >= date_trunc('month', current_date) - interval '11 months'
+  AND (extract(month FROM pay_date) <> 7 OR date_trunc('month', pay_date) = date_trunc('month', current_date))
+ON CONFLICT DO NOTHING;
 
 -- ---------------------------------------------------------------
 -- 9. Monthly rent payments
@@ -206,17 +216,27 @@ SELECT
   'a1b2c3d4-1234-5678-abcd-000000000003',
   'a1b2c3d4-1234-5678-abcd-000000000002',
   now()
-FROM generate_series('2026-01-01'::date, '2026-08-01'::date, interval '1 month') AS month_start
-WHERE month_start::date <> '2026-07-01'::date
-ON CONFLICT (id) DO NOTHING;
+FROM generate_series(
+  date_trunc('month', current_date) - interval '11 months',
+  date_trunc('month', current_date),
+  interval '1 month'
+) AS month_start
+WHERE (extract(month FROM month_start) <> 7 OR month_start = date_trunc('month', current_date))
+  -- Skip a budget that was removed and could not be added back
+  AND EXISTS (SELECT 1 FROM "finance-app"."Budgets" WHERE id = 'a1b2c3d4-1234-5678-abcd-000000001006')
+ON CONFLICT DO NOTHING;
 
 -- ---------------------------------------------------------------
 -- 10. Representative spending for the remaining budgets
 -- ---------------------------------------------------------------
 WITH months AS (
   SELECT month_start::date, extract(month FROM month_start)::integer AS month_number
-  FROM generate_series('2026-01-01'::date, '2026-08-01'::date, interval '1 month') AS month_start
-  WHERE month_start::date <> '2026-07-01'::date
+  FROM generate_series(
+    date_trunc('month', current_date) - interval '11 months',
+    date_trunc('month', current_date),
+    interval '1 month'
+  ) AS month_start
+  WHERE (extract(month FROM month_start) <> 7 OR month_start = date_trunc('month', current_date))
 ), sample_expenses AS (
   SELECT
     'a1b2c3d4-1234-5678-abcd-000000001001'::uuid AS budget_id,
@@ -298,4 +318,6 @@ SELECT
   'a1b2c3d4-1234-5678-abcd-000000000002',
   now()
 FROM sample_expenses
-ON CONFLICT (id) DO NOTHING;
+WHERE expense_date <= current_date
+  AND EXISTS (SELECT 1 FROM "finance-app"."Budgets" AS budget WHERE budget.id = sample_expenses.budget_id)
+ON CONFLICT DO NOTHING;

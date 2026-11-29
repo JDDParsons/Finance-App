@@ -121,6 +121,8 @@ export default defineNuxtConfig({
   runtimeConfig: {
     cronSecret: process.env.CRON_SECRET || '',
     supabaseServiceRoleKey: process.env.NUXT_SUPABASE_SERVICE_ROLE_KEY || '',
+    // Set in Vercel for Preview only; see utils/testLogin.ts
+    testLoginPassword: process.env.NUXT_TEST_LOGIN_PASSWORD || '',
     public: {
       supabaseUrl: process.env.NUXT_PUBLIC_SUPABASE_URL || '',
       supabaseAnonKey: process.env.NUXT_PUBLIC_SUPABASE_ANON_KEY || '',

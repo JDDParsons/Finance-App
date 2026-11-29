@@ -22,6 +22,16 @@ export async function validateCode(email: string, code: string) {
   }
 }
 
+/** Signs in to the test account, where the server allows it (utils/testLogin.ts). */
+export async function signInWithTestLogin() {
+  const tokens = await $fetch<{ access_token: string; refresh_token: string }>('/api/auth/test-login', {
+    method: 'POST',
+  })
+  const { data: { session }, error } = await getSupabase().auth.setSession(tokens)
+  if (error || !session) throw error ?? new Error('No session was returned.')
+  saveUserId(session.user.id)
+}
+
 export async function signOut() {
   const supabase = getSupabase()
   await clearOfflineFinanceCache()
