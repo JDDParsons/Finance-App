@@ -49,10 +49,20 @@ test('the home page shows the remaining card under the month picker, with the ch
   assert.match(homePage, /:income="donutIncome\.amount"\s+:expenses="totalExpenses"/)
 })
 
-test('the card and tree stay still for reduced motion', async () => {
+test('the card and the gauge totals count with the same component', async () => {
   const card = await readFile(new URL('../app/components/home/RemainingCard.vue', import.meta.url), 'utf8')
+  const homePage = await readFile(new URL('../app/pages/home.vue', import.meta.url), 'utf8')
+
+  assert.match(card, /<HomeCountUpAmount :amount="remaining\.amount" \/>/)
+  assert.match(homePage, /<HomeCountUpAmount :amount="store\.loading \? null : figure\.amount" \/>/)
+  // Keyed by id: the income label changes between months, which must not restart its count
+  assert.match(homePage, /:key="figure\.id"/)
+})
+
+test('the figures and tree stay still for reduced motion', async () => {
+  const countUp = await readFile(new URL('../app/components/home/CountUpAmount.vue', import.meta.url), 'utf8')
   const tree = await readFile(new URL('../app/components/home/MoneyTree.vue', import.meta.url), 'utf8')
 
-  assert.match(card, /prefers-reduced-motion: reduce/)
+  assert.match(countUp, /prefers-reduced-motion: reduce/)
   assert.match(tree, /@media \(prefers-reduced-motion: no-preference\) \{/)
 })
