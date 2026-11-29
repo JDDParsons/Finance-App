@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import test from 'node:test'
 
-import { adjacentMonth, monthPickerLabel, otherMonthNotice } from '../utils/monthNavigation.ts'
+import { adjacentMonth, monthPickerLabel, currentMonthTarget } from '../utils/monthNavigation.ts'
 
 const now = new Date(2026, 10, 28)
 const read = path => readFile(new URL(`../${path}`, import.meta.url), 'utf8')
@@ -45,7 +45,7 @@ test('the month picker is a heading over labelled previous and next buttons', as
   const picker = await read('app/components/MonthSelector.vue')
 
   assert.match(picker, /<h2[\s\S]*text-3xl[\s\S]*monthPickerLabel\(shown, now\)[\s\S]*<\/h2>/)
-  assert.match(picker, /<\/h2>[\s\S]*aria-label="Previous month"[\s\S]*Previous\s+<\/UButton>[\s\S]*aria-label="Next month"[\s\S]*Next\s+<UIcon/)
+  assert.match(picker, /<\/h2>[\s\S]*Previous month\s+<\/UButton>[\s\S]*Current month\s+<\/UButton>[\s\S]*Next month\s+<UIcon/)
   assert.doesNotMatch(picker, /UPopover|MONTHS_ABBR/)
 })
 
@@ -80,23 +80,21 @@ test('a slow month load cannot overwrite a later month change', async () => {
   assert.match(appData, /if \(monthRequest !== latestMonthRequest\) return\s+applyPayload/)
 })
 
-test('warns on any month but the current one', () => {
-  assert.equal(otherMonthNotice({ year: 2026, month: 11 }, now), null)
-  assert.deepEqual(otherMonthNotice({ year: 2026, month: 10 }, now), {
-    message: 'Previous month',
-    action: 'Back to November',
-    current: { year: 2026, month: 11 },
-  })
-  assert.equal(otherMonthNotice({ year: 2025, month: 12 }, now).message, 'Previous month')
-  assert.equal(otherMonthNotice({ year: 2027, month: 1 }, now).message, 'Future month')
+test('there is a way back from any month but the current one', () => {
+  const current = { year: 2026, month: 11 }
+
+  assert.equal(currentMonthTarget(current, now), null)
+  assert.deepEqual(currentMonthTarget({ year: 2026, month: 10 }, now), current)
+  assert.deepEqual(currentMonthTarget({ year: 2027, month: 1 }, now), current)
   // The same month of another year is not the current month.
-  assert.equal(otherMonthNotice({ year: 2025, month: 11 }, now).message, 'Previous month')
+  assert.deepEqual(currentMonthTarget({ year: 2025, month: 11 }, now), current)
 })
 
-test('the way back to the current month is a bubble in the heading row', async () => {
+test('the way back is a blue button between previous and next, with no warning', async () => {
   const picker = await read('app/components/MonthSelector.vue')
 
-  assert.match(picker, /<\/h2>\s*<button\s+v-if="notice"[\s\S]*?rounded-full bg-yellow-300[\s\S]*?@click="select\(notice\.current\)"/)
+  assert.match(picker, /color="info"[\s\S]*?:disabled="!current"\s+@click="select\(current\)"\s*>\s*Current month/)
+  assert.doesNotMatch(picker, /yellow|exclamation-triangle/)
   for (const page of ['home', 'budgets/index', 'budgets/[id]', 'budgets/create', 'cashflow/index', 'savings/index']) {
     assert.doesNotMatch(await read(`app/pages/${page}.vue`), /OtherMonthBanner/, page)
   }
