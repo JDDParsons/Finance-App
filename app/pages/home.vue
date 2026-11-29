@@ -8,6 +8,7 @@ import DailySpendingCalendar from '~/components/home/DailySpendingCalendar.vue'
 import DailySpendingFigure from '~/components/home/DailySpendingFigure.vue'
 import { resolveDonutIncome } from '../../utils/homeChart'
 import { chartGradient } from '../../utils/chartGradient'
+import { createTooltipToggle } from '../../utils/chartTooltipToggle'
 import { gaugeGapPlugin } from '../../utils/gaugeGaps'
 import { groupSmallSections, otherMemberLines } from '../../utils/gaugeSections'
 
@@ -237,36 +238,10 @@ const glowPlugin = {
   },
 }
 
-let activeDonutTooltip = null
-
-function toggleDonutTooltip(event, elements, chart) {
-  const activeElement = elements[0] ?? chart.tooltip?.getActiveElements()?.[0]
-  if (!activeElement) return
-
-  const key = `${activeElement.datasetIndex}:${activeElement.index}`
-  const position = { x: event.x ?? 0, y: event.y ?? 0 }
-
-  if (activeDonutTooltip === key) {
-    activeDonutTooltip = null
-    // Chart.js also handles click events internally. Clear after that handler
-    // finishes so it cannot immediately restore the tooltip we just closed.
-    setTimeout(() => {
-      chart.tooltip?.setActiveElements([], position)
-      chart.setActiveElements([])
-      chart.update('none')
-    }, 0)
-    return
-  }
-
-  activeDonutTooltip = key
-  const selectedElement = [{
-    datasetIndex: activeElement.datasetIndex,
-    index: activeElement.index,
-  }]
-  chart.tooltip?.setActiveElements(selectedElement, position)
-  chart.setActiveElements(selectedElement)
-  chart.update()
-}
+const donutTooltip = createTooltipToggle()
+const toggleDonutTooltip = donutTooltip.onClick
+// Another month's sections are new, so the first tap on one opens it
+watch(() => `${store.selectedMonth.year}-${store.selectedMonth.month}`, donutTooltip.reset)
 
 const chartOptions = {
   responsive: true,

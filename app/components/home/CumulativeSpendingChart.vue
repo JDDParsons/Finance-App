@@ -14,6 +14,7 @@ import {
 import { useFinanceStore } from '~/stores/finance'
 import { useHitsApi } from '~/composables/api/useHitsApi'
 import { chartGradient } from '../../../utils/chartGradient'
+import { createTooltipToggle } from '../../../utils/chartTooltipToggle'
 
 ChartJS.register(CategoryScale, LinearScale, LineElement, PointElement, Title, Tooltip, Legend, Filler)
 
@@ -210,9 +211,14 @@ watch(chartData, (newData) => {
   chart.update('none')
 }, { deep: true })
 
+const tooltipToggle = createTooltipToggle()
+// Another month's days are new, so the first tap on one opens it
+watch(() => `${store.selectedMonth.year}-${store.selectedMonth.month}`, tooltipToggle.reset)
+
 const chartOptions = computed(() => ({
   responsive: true,
   maintainAspectRatio: false,
+  onClick: tooltipToggle.onClick,
   interaction: {
     mode: 'index' as const,
     intersect: false,
