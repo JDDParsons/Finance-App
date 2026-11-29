@@ -8,6 +8,8 @@ import DailySpendingCalendar from '~/components/home/DailySpendingCalendar.vue'
 import DailySpendingFigure from '~/components/home/DailySpendingFigure.vue'
 import { resolveDonutIncome } from '../../utils/homeChart'
 import { chartGradient } from '../../utils/chartGradient'
+import { gaugeGapPlugin } from '../../utils/gaugeGaps'
+import { groupSmallSections, otherMemberLines } from '../../utils/gaugeSections'
 
 useHead({ title: 'Home | Budgify' })
 import { Doughnut } from 'vue-chartjs'
@@ -158,6 +160,10 @@ function resolveChartColors() {
   if (warning && warning.startsWith('#')) chartColors.value.expenses = warning
 }
 
+// Both rings share one corner radius, so their sections look equally round
+const ARC_RADIUS = 6
+const gaugePlugins = [gaugeGapPlugin()]
+
 const chartData = computed(() => {
   const excludedSet = new Set(excludedExpenseIds.value)
 
@@ -173,21 +179,20 @@ const chartData = computed(() => {
   const sorted = [...budgetTotals.entries()].sort((a, b) => b[1] - a[1])
 
   let fallbackIdx = 0
-  const labels = []
-  const data = []
-  const backgroundColors = []
+  const budgetSections = sorted.map(([budgetId, total]) => {
+    if (budgetId === '__none__') return { label: 'No budget', amount: total, color: `${NO_BUDGET_COLOR}80` }
+    const budget = store.budgets.find(b => b.id === budgetId)
+    const color = budget?.color ?? FALLBACK_PALETTE[fallbackIdx++ % FALLBACK_PALETTE.length]
+    return { label: budget?.name ?? 'No budget', amount: total, color: `${color}cc` }
+  })
 
-  for (const [budgetId, total] of sorted) {
-    const budget = budgetId !== '__none__' ? store.budgets.find(b => b.id === budgetId) : null
-    labels.push(budget?.name ?? 'No budget')
-    data.push(total)
-    if (budgetId === '__none__') {
-      backgroundColors.push(`${NO_BUDGET_COLOR}80`)
-    } else {
-      const color = budget?.color ?? FALLBACK_PALETTE[fallbackIdx++ % FALLBACK_PALETTE.length]
-      backgroundColors.push(`${color}cc`)
-    }
-  }
+  // Budgets too small to draw properly share one "Other" section
+  const spent = budgetSections.reduce((sum, section) => sum + Math.max(section.amount, 0), 0)
+  const sections = groupSmallSections(budgetSections, spent + chartRemaining.value)
+  const labels = sections.map(section => section.label)
+  const data = sections.map(section => section.amount)
+  const backgroundColors = sections.map(section => section.color)
+  const members = sections.map(section => section.members)
 
   // Append the Remaining slice
   labels.push('Remaining')
@@ -204,14 +209,15 @@ const chartData = computed(() => {
           ? ['#fbbf24', '#ea580c']
           : ['#4ade80', '#059669']),
         borderWidth: 0,
-        borderRadius: 6,
+        borderRadius: ARC_RADIUS,
         data: [totalExpenses.value, chartRemaining.value],
       },
       {
         categoryLabels: labels,
+        members,
         backgroundColor: backgroundColors,
         borderWidth: 0,
-        borderRadius: 4,
+        borderRadius: ARC_RADIUS,
         data,
       },
     ],
@@ -266,7 +272,7 @@ const chartOptions = {
   responsive: true,
   maintainAspectRatio: false,
   onClick: toggleDonutTooltip,
-  cutout: '78%',
+  cutout: '76%',
   circumference: 180,
   rotation: -90,
   radius:'90%',
@@ -287,6 +293,11 @@ const chartOptions = {
         label: (ctx) => {
           const value = ctx.parsed
           return ` $${value.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+        },
+        afterBody: (items) => {
+          const item = items[0]
+          const members = item?.dataset.members?.[item.dataIndex]
+          return members ? otherMemberLines(members, wholeDollars) : []
         },
       },
     },
@@ -338,7 +349,7 @@ const chartFigures = computed(() => [
                 />
 
                 <HomeGlowCard
-                    title="Total expenses and income"
+                    title="Expenses and income"
                     :subtitle="statusMessage.subtitle"
                     class="col-span-2 lg:col-span-1"
                 >
@@ -347,7 +358,7 @@ const chartFigures = computed(() => [
                     </div>
 
                     <div v-else class="relative isolate mx-auto h-[200px] w-full max-w-sm">
-                        <Doughnut class="relative z-20" :data="chartData" :options="chartOptions" />
+                        <Doughnut class="relative z-20" :data="chartData" :options="chartOptions" :plugins="gaugePlugins" />
                         <GaugeNeedle :angle="needleAngle" :color="chartColors.expenses" />
                     </div>
 

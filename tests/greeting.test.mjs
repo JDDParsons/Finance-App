@@ -29,6 +29,6 @@ test('writes the date in long form', () => {
 
 test('the home page shows the status line on the income chart', async () => {
   const homePage = await readFile(new URL('../app/pages/home.vue', import.meta.url), 'utf8')
-  assert.match(homePage, /title="Total expenses and income"\s+:subtitle="statusMessage\.subtitle"/)
+  assert.match(homePage, /title="Expenses and income"\s+:subtitle="statusMessage\.subtitle"/)
   assert.doesNotMatch(homePage, /statusMessage\.headline|periodLabel|Track your financial well-being/)
 })

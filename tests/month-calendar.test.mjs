@@ -73,7 +73,7 @@ test('the calendar sits below the remaining card on mobile and tablet', async ()
   const homePage = await readFile(new URL('../app/pages/home.vue', import.meta.url), 'utf8')
 
   assert.match(homePage, /import DailySpendingCalendar from '~\/components\/home\/DailySpendingCalendar\.vue'/)
-  assert.match(homePage, /<HomeRemainingCard[\s\S]*<DailySpendingCalendar[\s\S]*Total expenses and income[\s\S]*<DailySpendingFigure/)
+  assert.match(homePage, /<HomeRemainingCard[\s\S]*<DailySpendingCalendar[\s\S]*Expenses and income[\s\S]*<DailySpendingFigure/)
   assert.match(homePage, /<DailySpendingCalendar[^>]*:hits="store\.budgetHits"\s+:income="store\.income"\s+:budgets="store\.budgets"/)
 })
 
