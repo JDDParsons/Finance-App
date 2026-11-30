@@ -149,3 +149,10 @@ test('the create flow pills share one style: same size and text, green when fill
   assert.match(step, /:label="entityLabel \|\| entityButtonLabel"/)
   assert.match(await read('app/components/AccountTagPicker.vue'), /accountDisplayName\(selectedAccount\)/)
 })
+
+test('a typed amount, which the number input gives back as a number, can still be saved', async () => {
+  const card = await read('app/components/ExpenseCard.vue')
+
+  assert.match(card, /String\(draft\.amount\)\.trim\(\) === ''/)
+  assert.doesNotMatch(card, /draft\.amount\.trim\(/)
+})

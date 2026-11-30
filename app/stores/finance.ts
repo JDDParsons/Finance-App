@@ -3,6 +3,7 @@ import { useBudgetsApi } from '~/composables/api/useBudgetsApi'
 import { useHitsApi } from '~/composables/api/useHitsApi'
 import { useTagsApi } from '~/composables/api/useTagsApi'
 import { useAccountsStore } from './accounts'
+import { useReportStore } from './report'
 import { enrichBudgets } from '../../utils/budgetEnrichment'
 import { reconcileTransferUpdate, removeTransferRow, sortTransferRows } from '../../utils/transferRows'
 import type { FinanceBootstrapData } from '~/types/bootstrap'
@@ -13,6 +14,7 @@ import type { Tag } from '../../utils/tags'
 
 export const useFinanceStore = defineStore('finance', () => {
   const accountsStore = useAccountsStore()
+  const reportStore = useReportStore()
   const {
     getBudgetsByMonth, getAvailableBudgetMonths, getAvailableBudgets,
     createBudget, createBudgetPeriod, createBudgetPeriods, updateBudgetPeriod, updateBudgetMetadata, deleteBudget,
@@ -120,6 +122,13 @@ export const useFinanceStore = defineStore('finance', () => {
         .filter(Boolean)
         .map((budgetId: string) => [budgetId, budgetAllEntities.value.get(budgetId) ?? []])
     )
+  }
+
+  /** An expense of the selected month, or one the custom report loaded from another. */
+  function findExpense(id: string) {
+    return budgetHits.value.find((h: any) => h.id === id)
+      ?? reportStore.expenses.find((h: any) => h.id === id)
+      ?? null
   }
 
   // ── fetch ─────────────────────────────────────────────────────────────────
@@ -233,6 +242,7 @@ export const useFinanceStore = defineStore('finance', () => {
     userProfiles.value = new Map()
     budgetAllEntities.value = new Map()
     tags.value = []
+    reportStore.clear()
     initialized.value = false
     error.value = null
   }
@@ -286,7 +296,9 @@ export const useFinanceStore = defineStore('finance', () => {
   /** A queued create or edit was saved: swap the optimistic row for the server's row. */
   function reconcileOfflineOperation(operation: OfflineOperation, row: any) {
     const rows = rowsFor(operation.entity)
-    rows.value = sortRows(operation.entity, replaceOfflineRow(rows.value, operation.targetId, absorbTagDetails(row)))
+    const saved = absorbTagDetails(row)
+    rows.value = sortRows(operation.entity, replaceOfflineRow(rows.value, operation.targetId, saved))
+    if (operation.entity === 'expense') reportStore.replaceExpense(operation.targetId, saved)
     refreshBudgetTotals(operation.entity)
   }
 
@@ -427,17 +439,22 @@ export const useFinanceStore = defineStore('finance', () => {
   async function removeExpense(id: string) {
     await deleteBudgetHit(id)
     budgetHits.value = budgetHits.value.filter(h => h.id !== id)
+    reportStore.removeExpense(id)
     budgets.value = enrichSelectedMonthBudgets(budgets.value, budgetHits.value)
   }
 
   async function updateExpense(id: string, budgetId: string | null, date: string, amount: string, entity: string, accountId?: string | null, notes?: string | null, tagNames?: string[]) {
-    const existing = budgetHits.value.find((h: any) => h.id === id)
+    const existing = findExpense(id) ?? undefined
     const resolvedAccountId = accountId === undefined ? (existing?.account_id ?? null) : accountId
     const resolvedNotes = notes === undefined ? (existing?.notes ?? null) : notes
     const names = tagNames ? cleanTagNames(tagNames) : undefined
     rememberTags(names)
     const hit = absorbTagDetails(await updateBudgetHit(id, budgetId, date, amount, entity, resolvedAccountId, resolvedNotes, names, existing))
-    budgetHits.value = budgetHits.value.map(h => h.id === id ? hit : h)
+    // An expense from another month joins the selected month only if the edit moved it there.
+    budgetHits.value = budgetHits.value.some(h => h.id === id)
+      ? budgetHits.value.map(h => h.id === id ? hit : h)
+      : replaceOfflineRow(budgetHits.value, id, hit)
+    reportStore.replaceExpense(id, hit)
     budgets.value = enrichSelectedMonthBudgets(budgets.value, budgetHits.value)
   }
 
@@ -553,6 +570,7 @@ export const useFinanceStore = defineStore('finance', () => {
     refreshBudgets,
     fetchAvailableBudgets,
     fetchBudgetEntities,
+    findExpense,
     setMonth,
     prevMonth,
     nextMonth,

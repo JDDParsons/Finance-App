@@ -25,7 +25,7 @@ watch(() => store.selectedMonth, () => { isDayOpen.value = false })
       </div>
 
     <!-- Mobile/tablet: the month's calendar; a day opens its transactions -->
-    <div data-month-content class="pt-4 pb-28 lg:pb-6 lg:hidden">
+    <div data-month-content class="pt-4 lg:hidden">
       <div v-if="store.loading" class="flex justify-center py-12">
         <UIcon name="heroicons-solid:arrow-path" class="size-8 animate-spin text-primary-500" />
       </div>
@@ -46,8 +46,13 @@ watch(() => store.selectedMonth, () => { isDayOpen.value = false })
     <CashflowDayTransactionsSheet v-model:open="isDayOpen" :date="selectedDate" />
 
     <!-- Desktop: combined table -->
-    <div data-month-content class="hidden lg:block pb-6">
+    <div data-month-content class="hidden lg:block">
       <CashflowTransactionsTable />
+    </div>
+
+    <!-- Below the calendar on mobile and the table on desktop -->
+    <div data-month-content class="pt-3 pb-28 lg:px-4 lg:pb-6">
+      <CashflowReportsLink />
     </div>
     </UContainer>
   </div>
