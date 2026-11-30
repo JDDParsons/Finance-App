@@ -49,11 +49,21 @@ test('the month picker is a heading over labelled previous and next buttons', as
   assert.doesNotMatch(picker, /UPopover|MONTHS_ABBR/)
 })
 
-test('the header holds the greeting on every page, without the picker or logo', async () => {
-  const header = await read('app/components/AppHeader.vue')
+test('the month shares its row with the profile avatar', async () => {
+  const picker = await read('app/components/MonthSelector.vue')
 
-  assert.match(header, /<template #left>\s*<HomeGreeting :first-name="profile\?\.first_name" \/>\s*<\/template>/)
-  assert.doesNotMatch(header, /MonthSelector|Budgify.*\.png/)
+  assert.match(picker, /<\/h2>\s*<\/div>\s*<ProfileAvatar \/>/)
+})
+
+test('only the home page greets, inside the remaining card above the amount', async () => {
+  const card = await read('app/components/home/RemainingCard.vue')
+  const homePage = await read('app/pages/home.vue')
+
+  assert.match(card, /<HomeGreeting [^>]*:first-name="firstName" \/>[\s\S]*remaining\.label[\s\S]*<HomeCountUpAmount/)
+  assert.match(homePage, /:first-name="profileStore\.profile\?\.first_name"/)
+  for (const path of ['components/MonthSelector.vue', 'components/ProfileAvatar.vue', 'app.vue']) {
+    assert.doesNotMatch(await read(`app/${path}`), /HomeGreeting/, path)
+  }
 })
 
 test('pages that depend on the month have the picker in their body', async () => {
@@ -98,12 +108,4 @@ test('the way back is a blue button between previous and next, with no warning',
   for (const page of ['home', 'budgets/index', 'budgets/[id]', 'budgets/create', 'cashflow/index', 'savings/index']) {
     assert.doesNotMatch(await read(`app/pages/${page}.vue`), /OtherMonthBanner/, page)
   }
-})
-
-test('the month picker moves down while the sync notice shows', async () => {
-  const app = await read('app/app.vue')
-  const css = await read('app/assets/css/main.css')
-
-  assert.match(app, /data-sync-notice/)
-  assert.match(css, /html:has\(\[data-sync-notice\]\) \[data-month-picker\]/)
 })

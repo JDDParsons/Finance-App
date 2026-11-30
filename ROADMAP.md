@@ -218,7 +218,7 @@ Decided 2026-11-23. Make the offline, syncing and synced states visible without 
 - [x] Keep the existing banner for details, and move it below the header. Today it is fixed at the top edge with the same stacking level (`z-50`) as the sticky header, which comes later in the page, so the header very likely covers it (found by reading the code on 2026-11-23, not yet confirmed on screen). Offset it by the header height (`--ui-header-height`, plus the safe-area inset) so it is always visible, including on a phone.
 - [x] Add `@iconify-json/fa7-regular` and `@iconify-json/fa7-solid`, list both in `icon.serverBundle.collections`, and list the four icon names in `icon.clientBundle.icons` (a computed name from a state map is not found by the scan), so they render offline.
 - [x] Unit test the status decision (`tests/sync-status.test.mjs`).
-- [ ] Check the colors, icons and banner position on a real device, including offline and with a failed change.
+- [ ] Check the colors and icons on a real device, including offline and with a failed change.
 
 **Later and optional**
 - [ ] Revisit budgets and accounts offline only if a real need appears.

@@ -1,5 +1,6 @@
 <script setup>
 import { useBudgetIcon } from '~/composables/useBudgetIcon'
+import { useProfileStore } from '~/stores/profile'
 import { useSelectedMonthTitle } from '~/composables/useSelectedMonthTitle'
 import { useStatusMessage } from '~/composables/useStatusMessage'
 // import MonthlyExpensesChart from '~/components/home/MonthlyExpensesChart.vue'
@@ -17,6 +18,7 @@ import { Chart as ChartJS, Title, Tooltip, Legend, ArcElement } from 'chart.js'
 ChartJS.register(Title, Tooltip, Legend, ArcElement)
 
 const store = useFinanceStore()
+const profileStore = useProfileStore()
 const { budgetIcon } = useBudgetIcon()
 const { monthTitle } = useSelectedMonthTitle()
 const UNCATEGORIZED_ICON = 'heroicons:question-mark-circle-solid'
@@ -295,11 +297,9 @@ const chartFigures = computed(() => [
 
 <template>
   <div class="min-h-screen">
-    <AppHeader title="Summary" />
-
     <UContainer class="max-w-none">
         <!-- Outside the content below, so a month without data can still be left -->
-        <div class="pt-3">
+        <div class="pt-page-top">
             <MonthSelector />
         </div>
 
@@ -316,6 +316,7 @@ const chartFigures = computed(() => [
                     :income="donutIncome.amount"
                     :expenses="totalExpenses"
                     :month-name="monthTitle"
+                    :first-name="profileStore.profile?.first_name"
                     :loading="store.loading"
                 />
 

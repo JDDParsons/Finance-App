@@ -88,22 +88,6 @@ async function isReloadingForUpdate() {
 
 const isAuthenticated = computed(() => route.path !== '/')
 const showProfileShortcut = computed(() => false)
-// Only what needs words. A sync in progress shows on the header's status dot.
-const syncNotice = computed(() => {
-  if (appData.failedSyncCount.value) return `${appData.failedSyncCount.value} change${appData.failedSyncCount.value === 1 ? '' : 's'} need attention`
-  if (appData.pendingSyncCount.value) return `${appData.pendingSyncCount.value} change${appData.pendingSyncCount.value === 1 ? '' : 's'} waiting to sync`
-  if (appData.isOffline.value) {
-    if (!appData.lastSyncedAt.value) return 'Offline'
-    return `Offline · saved ${new Date(appData.lastSyncedAt.value).toLocaleString()}`
-  }
-  return null
-})
-
-async function discardFailedChanges() {
-  if (!window.confirm('Discard all failed offline changes? This cannot be undone.')) return
-  await appData.discardFailed()
-}
-
 async function loadAndStart() {
   isLoading.value = true
   loadError.value = false
@@ -196,27 +180,19 @@ watch(() => route.path, async (newPath, oldPath) => {
       </div>
     </Transition>
 
-    <div
-      v-if="isAuthenticated && syncNotice && !isLoading && !loadError"
-      data-sync-notice
-      class="fixed left-1/2 z-50 flex -translate-x-1/2 items-center gap-2 rounded-b-lg bg-gray-900/90 px-3 py-1.5 text-xs font-medium text-white shadow-lg top-below-header dark:bg-gray-100/90 dark:text-gray-900"
-      role="status"
-    >
-      <span>{{ syncNotice }}</span>
-      <template v-if="appData.failedSyncCount.value">
-        <button class="underline" :disabled="appData.syncing.value" @click="appData.retryFailed()">
-          Retry
-        </button>
-        <button class="underline" :disabled="appData.syncing.value" @click="discardFailedChanges">
-          Discard
-        </button>
-      </template>
-    </div>
-
     <SideNav v-if="isAuthenticated" class="hidden lg:flex" />
-    <div :class="isAuthenticated ? 'lg:pl-56' : ''" class="relative">
+    <!-- isolate keeps the page's z-index values from rising above the status bar buffer. -->
+    <div :class="isAuthenticated ? 'lg:pl-56' : ''" class="relative isolate">
       <NuxtPage />
     </div>
+    <!-- Keeps scrolled content from showing behind the iOS status bar. It has no height
+         where there is no status bar to clear. It has no z-index on purpose: it covers
+         the page above, while modals, added later in the document, still cover it. -->
+    <div
+      data-status-bar-buffer
+      class="pointer-events-none fixed inset-x-0 top-0 h-[calc(env(safe-area-inset-top,0px)+var(--header-drop))] bg-default"
+      aria-hidden="true"
+    />
     <NuxtLink
       v-if="showProfileShortcut"
       to="/profile"

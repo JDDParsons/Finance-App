@@ -25,14 +25,14 @@ onUnmounted(() => {
     <UIcon
       :name="isDaytime(now) ? 'heroicons:sun' : 'heroicons:moon'"
       class="size-8 shrink-0"
-      :class="isDaytime(now) ? 'text-amber-500' : 'text-indigo-400'"
+      :class="isDaytime(now) ? 'text-amber-200' : 'text-indigo-100'"
       aria-hidden="true"
     />
     <div class="min-w-0">
       <p class="truncate text-base font-semibold leading-tight sm:text-lg">
-        {{ greetingFor(now) }}<template v-if="firstName">, <span class="text-green-500">{{ firstName }}</span></template>
+        {{ greetingFor(now) }}<template v-if="firstName">, <span class="font-extrabold">{{ firstName }}</span></template>
       </p>
-      <p class="truncate text-xs text-muted">{{ formatLongDate(now) }}</p>
+      <p class="truncate text-xs text-white/80">{{ formatLongDate(now) }}</p>
     </div>
   </div>
 </template>

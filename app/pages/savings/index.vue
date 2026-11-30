@@ -246,10 +246,8 @@ const compoundProjection = computed(() => {
 
 <template>
   <div class="min-h-screen">
-    <AppHeader title="Savings" />
-
     <UContainer class="max-w-none">
-      <div class="pt-3">
+      <div class="pt-page-top">
         <MonthSelector />
       </div>
 

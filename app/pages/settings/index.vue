@@ -33,12 +33,13 @@ function goBack() {
 
 <template>
   <div>
-    <AppHeader title="Settings" />
-
-    <UContainer class="py-6">
+    <UContainer class="pt-page-top pb-6">
       <div class="mb-4 flex items-center justify-between">
         <UButton icon="heroicons-solid:arrow-left" color="neutral" variant="ghost" aria-label="Go back" @click="goBack" />
-        <UColorModeSwitch />
+        <div class="flex items-center gap-3">
+          <UColorModeSwitch />
+          <ProfileAvatar />
+        </div>
       </div>
 
       <h1 class="mb-4 text-center text-2xl font-bold">Settings</h1>

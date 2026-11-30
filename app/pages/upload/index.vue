@@ -37,7 +37,9 @@ async function upload() {
 </script>
 <template>
     <div>
-        <AppHeader title="Upload" :show-month="false" />
+        <UContainer class="flex justify-end pt-page-top">
+            <ProfileAvatar />
+        </UContainer>
         <UMain>
             <UContainer>
                 <div v-if="fileUploaded" class="flex flex-col items-center justify-center p-8 mb-12 space-y-4">
