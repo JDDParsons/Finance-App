@@ -115,13 +115,18 @@ test('the link card shimmers in a green outline, and stops for reduced motion', 
   assert.doesNotMatch(css, /shimmer-(gold|orange)/)
 })
 
-test('the total is orange on the theme\'s background, without a shimmer', async () => {
+test('the total is boxed like the filters, without a shimmer', async () => {
   const page = await read('app/pages/cashflow/reports.vue')
   const card = page.match(/class="([^"]*)" aria-live="polite">\s*<p[^>]*>Total expenses/)?.[1] ?? ''
 
-  for (const name of ['border-orange-500', 'bg-default', 'text-orange-600', 'dark:text-orange-400']) {
+  const filters = page.match(/<!-- Dates and filters -->\s*<div class="([^"]*)"/)?.[1] ?? ''
+
+  // The same background, thin blue outline and blue shadow, with neutral text.
+  for (const name of ['bg-default', 'ring-1', 'ring-blue-500/20', 'shadow-lg', 'shadow-blue-600/10']) {
     assert.ok(card.split(' ').includes(name), name)
+    assert.ok(filters.split(' ').includes(name), name)
   }
+  assert.ok(card.split(' ').includes('text-highlighted'))
   assert.doesNotMatch(page, /shimmer/)
 })
 

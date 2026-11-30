@@ -348,7 +348,7 @@ function setExpanded(id: string, isExpanded: boolean) {
 
       <template v-else-if="isLoaded">
         <!-- The total of everything that matches -->
-        <div class="mt-3 rounded-2xl border-2 border-orange-500 bg-default p-4 text-center text-orange-600 shadow-lg shadow-orange-500/20 dark:text-orange-400" aria-live="polite">
+        <div class="mt-3 rounded-2xl bg-default p-4 text-center text-highlighted shadow-lg shadow-blue-600/10 ring-1 ring-blue-500/20" aria-live="polite">
           <p class="text-sm font-bold">Total expenses</p>
           <p class="text-4xl font-extrabold leading-tight tracking-tight tabular-nums">{{ currency.format(total) }}</p>
           <p class="text-sm font-semibold">{{ matches.length }} {{ matches.length === 1 ? 'expense' : 'expenses' }}</p>
