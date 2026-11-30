@@ -1,0 +1,107 @@
+<script setup lang="ts">
+import { useFinanceStore } from '~/stores/finance'
+import { accountDisplayName } from '../../../utils/accountAppearance'
+
+const props = defineProps<{
+  transfers: any[]
+}>()
+
+const store = useFinanceStore()
+const accountMap = computed(() => new Map<string, any>(
+  store.accounts.map((account: any) => [account.id, account])
+))
+const accountName = (id: string) => {
+  const account = accountMap.value.get(id)
+  return accountDisplayName(account, 'Unknown account')
+}
+
+function formatCurrency(amount: number | string | null) {
+  return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(Number(amount) || 0)
+}
+
+const selectedTransfer = ref<any>(null)
+const isEditingTransfer = ref(false)
+
+function openTransfer(transfer: any) {
+  selectedTransfer.value = transfer
+  isEditingTransfer.value = true
+}
+
+function closeTransfer() {
+  isEditingTransfer.value = false
+  selectedTransfer.value = null
+}
+
+async function deleteSelectedTransfer() {
+  if (!selectedTransfer.value) return
+  if (!confirm('Are you sure you want to delete this transfer? This action cannot be undone.')) return
+  try {
+    await store.removeTransfer(selectedTransfer.value.id)
+    closeTransfer()
+  } catch (err: any) {
+    alert(err?.message || 'Failed to delete transfer')
+  }
+}
+</script>
+
+<template>
+  <div class="flex flex-col gap-2">
+    <UCard
+      v-for="transfer in props.transfers"
+      :key="transfer.id"
+      class="cursor-pointer rounded-2xl shadow-lg shadow-emerald-600/10 ring-green-500/20 transition-colors hover:bg-gray-50 dark:hover:bg-gray-900"
+      role="button"
+      tabindex="0"
+      :aria-label="`Edit transfer from ${accountName(transfer.account_id)} to ${accountName(transfer.destination_account_id)}`"
+      @click="openTransfer(transfer)"
+      @keydown.enter="openTransfer(transfer)"
+      @keydown.space.prevent="openTransfer(transfer)"
+    >
+      <div class="flex items-center gap-3">
+        <div class="flex size-10 shrink-0 items-center justify-center rounded-full bg-linear-to-br from-blue-500 to-indigo-600 text-white shadow-md shadow-blue-600/25">
+          <UIcon name="heroicons:arrows-right-left" class="size-5" />
+        </div>
+        <div class="min-w-0 flex-1">
+          <div class="space-y-1 text-sm font-medium">
+            <div class="flex items-start gap-1.5">
+              <span class="w-8 shrink-0 text-xs font-normal text-gray-400">From</span>
+              <AccountVisual :account="accountMap.get(transfer.account_id)" size="sm" />
+              <span class="min-w-0 break-words">{{ accountName(transfer.account_id) }}</span>
+            </div>
+            <div class="flex items-start gap-1.5">
+              <span class="w-8 shrink-0 text-xs font-normal text-gray-400">To</span>
+              <AccountVisual :account="accountMap.get(transfer.destination_account_id)" size="sm" />
+              <span class="min-w-0 break-words">{{ accountName(transfer.destination_account_id) }}</span>
+            </div>
+          </div>
+        </div>
+        <p class="shrink-0 text-lg font-extrabold tracking-tight tabular-nums text-highlighted">{{ formatCurrency(transfer.amount) }}</p>
+      </div>
+      <p v-if="transfer.pending_sync || transfer.sync_error" class="mt-2 text-right text-xs" :class="transfer.sync_error ? 'text-red-600 dark:text-red-400' : 'text-amber-600 dark:text-amber-400'">
+        {{ transfer.sync_error || 'Waiting to sync' }}
+      </p>
+    </UCard>
+  </div>
+
+  <UModal v-if="selectedTransfer" v-model:open="isEditingTransfer" @update:open="(open) => { if (!open) closeTransfer() }">
+    <template #content>
+      <UCard>
+        <template #header>
+          <div class="flex items-center justify-between">
+            <h2 class="text-2xl font-bold">Edit Transfer</h2>
+            <UButton icon="heroicons-solid:trash" color="error" variant="ghost" size="sm" @click="deleteSelectedTransfer" />
+          </div>
+        </template>
+        <TransferEdit
+          :transfer-id="selectedTransfer.id"
+          :transfer-amount="selectedTransfer.amount"
+          :transfer-date="selectedTransfer.date"
+          :from-account-id="selectedTransfer.account_id"
+          :to-account-id="selectedTransfer.destination_account_id"
+          @update="closeTransfer"
+          @cancel="closeTransfer"
+        />
+      </UCard>
+    </template>
+  </UModal>
+</template>

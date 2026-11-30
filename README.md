@@ -12,7 +12,7 @@ Planned work is tracked in [ROADMAP.md](ROADMAP.md).
 | --- | --- | --- |
 | Home | `/home` | Monthly dashboard: remaining funds, expenses and income, cumulative expenses, daily spending figure (desktop) |
 | Budgets | `/budgets`, `/budgets/[id]` | Month-based budgets (expense and income), copy previous month, budget history, allocation charts |
-| Cashflow | `/cashflow` | Create and review expenses, income and transfers; daily activity calendar; daily/weekly grouped table |
+| Cashflow | `/cashflow` | Create and review expenses, income and transfers; daily activity calendar that opens a day's transactions (mobile and tablet); daily/weekly grouped table (desktop) |
 | Profile | `/profile` | Name, email and sync status, with links to Settings and sign-out |
 | Settings | `/settings`, `/settings/accounts`, `/settings/entities` | A list of setting categories. Bank accounts (baseline values, appearance, transfers) live at `/settings/accounts`; payment entities at `/settings/entities` (list with record counts and totals, search, rename and merge; needs a connection to change anything). Holds the light/dark switch |
 | Savings | `/savings` | Trailing savings summary derived from budget data |

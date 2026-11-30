@@ -1,17 +1,20 @@
 <script setup lang="ts">
 import { useFinanceStore } from '~/stores/finance'
-import { useTransactionViewStore } from '~/stores/transactionView'
 
 useHead({ title: 'Cash Flow | Budgify' })
 
-const transactionView = useTransactionViewStore()
 const store = useFinanceStore()
 
-const typeOptions = [
-  { value: 'expense' as const, label: 'Expenses' },
-  { value: 'income' as const, label: 'Income' },
-  { value: 'transfer' as const, label: 'Transfers' },
-]
+const selectedDate = ref('')
+const isDayOpen = ref(false)
+
+function openDay(dateKey: string) {
+  selectedDate.value = dateKey
+  isDayOpen.value = true
+}
+
+// The open day belongs to the month on screen
+watch(() => store.selectedMonth, () => { isDayOpen.value = false })
 </script>
 
 <template>
@@ -23,26 +26,26 @@ const typeOptions = [
         <MonthSelector />
       </div>
 
-    <!-- Mobile/tablet: segmented transaction view -->
-    <div data-month-content class="pb-28 lg:pb-6 lg:hidden">
-      <div class="mt-4 mb-2">
-        <SegmentedControl class="mb-3" label="Transaction type" :options="typeOptions" :selected="transactionView.selectedType" @select="transactionView.selectType" />
+    <!-- Mobile/tablet: the month's calendar; a day opens its transactions -->
+    <div data-month-content class="pt-4 pb-28 lg:pb-6 lg:hidden">
+      <div v-if="store.loading" class="flex justify-center py-12">
+        <UIcon name="heroicons-solid:arrow-path" class="size-8 animate-spin text-primary-500" />
       </div>
-
-      <!-- One calendar for both tabs, so it stays put when switching between them -->
+      <UAlert v-else-if="store.error" color="error" :description="store.error" />
       <CashflowDailySpendingCalendar
-        v-if="transactionView.selectedType !== 'transfer'"
+        v-else
         :year="store.selectedMonth.year"
         :month="store.selectedMonth.month"
         :hits="store.budgetHits"
         :income="store.income"
+        :transfers="store.transfers"
         :budgets="store.budgets"
+        @select="openDay"
       />
-
-      <CashflowAllExpenses v-if="transactionView.selectedType === 'expense'" />
-      <CashflowAllIncome v-else-if="transactionView.selectedType === 'income'" />
-      <CashflowAllTransfers v-else />
     </div>
+
+    <!-- Outside the loading states, so a refresh does not close it -->
+    <CashflowDayTransactionsSheet v-model:open="isDayOpen" :date="selectedDate" />
 
     <!-- Desktop: combined table -->
     <div data-month-content class="hidden lg:block pb-6">

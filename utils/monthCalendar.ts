@@ -5,6 +5,10 @@ export interface MonthCalendarIncome {
   amount?: number | string | null
 }
 
+export interface MonthCalendarTransfer {
+  date?: string | null
+}
+
 export interface MonthCalendarCell {
   dateKey: string
   day: number
@@ -13,6 +17,8 @@ export interface MonthCalendarCell {
   transactions: DailySpendingTransaction[]
   /** Income dated this day. It is planned until the day arrives, as on income cards. */
   income: { amount: number, isPlanned: boolean } | null
+  /** How many transfers are dated this day */
+  transfers: number
 }
 
 function toDateKey(year: number, month: number, day: number) {
@@ -28,6 +34,7 @@ export function buildMonthCalendarCells(
   month: number,
   hits: DailySpendingHit[],
   income: MonthCalendarIncome[],
+  transfers: MonthCalendarTransfer[],
   now = new Date(),
 ): Array<MonthCalendarCell | null> {
   const todayKey = toDateKey(now.getFullYear(), now.getMonth() + 1, now.getDate())
@@ -42,6 +49,7 @@ export function buildMonthCalendarCells(
       spent: 0,
       transactions: [],
       income: null,
+      transfers: 0,
     }
   })
   // Rows from other months find no day and are left out.
@@ -68,6 +76,11 @@ export function buildMonthCalendarCells(
       amount: (cell.income?.amount ?? 0) + (Number(row.amount) || 0),
       isPlanned: cell.dateKey > todayKey,
     }
+  }
+
+  for (const row of transfers) {
+    const cell = dayFor(row.date)
+    if (cell) cell.transfers += 1
   }
 
   const cells: Array<MonthCalendarCell | null> = [
