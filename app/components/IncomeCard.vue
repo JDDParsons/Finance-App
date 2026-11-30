@@ -405,7 +405,7 @@ function onClickCapture(event: MouseEvent) {
                     <UBadge v-if="isFuture && activeField !== 'amount'" color="neutral" variant="subtle">Scheduled</UBadge>
                     <FieldConfirmButton v-if="activeField === 'amount'" label="amount" :saving="saving" @confirm="confirmField" />
 
-                    <!-- Budget icon: colored circle or grey X pattern for uncategorized -->
+                    <!-- Budget icon: the budget's colored circle, or a question mark without a budget -->
                     <button
                         type="button"
                         class="ml-auto shrink-0 rounded-full disabled:cursor-default"
@@ -416,17 +416,19 @@ function onClickCapture(event: MouseEvent) {
                         @click="startBudgetChange"
                     >
                         <div
-                            v-if="chosenBudget && budgetColor"
+                            v-if="chosenBudget"
                             class="w-7 h-7 rounded-full flex items-center justify-center shrink-0"
-                            :style="{ backgroundColor: budgetColor + '33' }"
+                            :class="budgetColor ? '' : 'bg-gray-500/15 text-gray-500 dark:text-gray-400'"
+                            :style="budgetColor ? { backgroundColor: budgetColor + '33' } : undefined"
                         >
-                            <UIcon :name="chosenBudget.icon ?? budgetIcon(chosenBudget.name)" class="w-4 h-4" :style="{ color: budgetColor }" />
+                            <UIcon :name="chosenBudget.icon ?? budgetIcon(chosenBudget.name)" class="w-4 h-4" :style="budgetColor ? { color: budgetColor } : undefined" />
                         </div>
                         <div
                             v-else
-                            class="w-7 h-7 rounded-full shrink-0"
-                            style="background-color: #F3F4F6; background-image: repeating-linear-gradient(45deg, #D1D5DB 0, #D1D5DB 0.6px, transparent 0, transparent 50%), repeating-linear-gradient(-45deg, #D1D5DB 0, #D1D5DB 0.6px, transparent 0, transparent 50%); background-size: 8px 8px;"
-                        />
+                            class="w-7 h-7 rounded-full flex items-center justify-center shrink-0 bg-gray-500/15 text-gray-500 dark:text-gray-400"
+                        >
+                            <UIcon name="fa7-solid:question" class="w-4 h-4" aria-hidden="true" />
+                        </div>
                     </button>
                 </div>
             </ExpandRow>
