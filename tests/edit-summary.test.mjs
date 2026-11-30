@@ -156,3 +156,12 @@ test('a typed amount, which the number input gives back as a number, can still b
   assert.match(card, /String\(draft\.amount\)\.trim\(\) === ''/)
   assert.doesNotMatch(card, /draft\.amount\.trim\(/)
 })
+
+test('an expense without a budget shows a question mark on a grey circle', async () => {
+  const card = await read('app/components/ExpenseCard.vue')
+
+  assert.match(card, /<div\s+v-else\s+class="[^"]*bg-gray-500\/15[^"]*"\s*>\s*<UIcon name="fa7-solid:question"/)
+  assert.doesNotMatch(card, /repeating-linear-gradient/)
+  // A budget without a colour still shows its own icon, not the question mark.
+  assert.match(card, /v-if="chosenBudget"\s+class="w-7 h-7/)
+})
