@@ -5,9 +5,8 @@ import { readFile } from 'node:fs/promises'
 const components = [
   'app/components/budgets/ExpensesList.vue',
   'app/components/budgets/IncomeRecordsList.vue',
-  'app/components/cashflow/AllExpenses.vue',
-  'app/components/cashflow/AllIncome.vue',
-  'app/components/cashflow/AllTransfers.vue',
+  'app/components/cashflow/DayTransactionsSheet.vue',
+  'app/components/cashflow/TransferList.vue',
 ]
 
 test('rows waiting to sync can still be edited and deleted', async () => {

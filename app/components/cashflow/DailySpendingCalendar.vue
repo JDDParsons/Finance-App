@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { buildMonthCalendarCells, type MonthCalendarCell, type MonthCalendarIncome } from '../../../utils/monthCalendar'
+import { buildMonthCalendarCells, type MonthCalendarCell, type MonthCalendarIncome, type MonthCalendarTransfer } from '../../../utils/monthCalendar'
 import type { DailySpendingHit } from '../../../utils/dailySpending'
 
 const props = defineProps<{
@@ -7,7 +7,13 @@ const props = defineProps<{
   month: number
   hits: DailySpendingHit[]
   income: MonthCalendarIncome[]
+  transfers: MonthCalendarTransfer[]
   budgets: Array<{ id: string, color?: string | null }>
+}>()
+
+const emit = defineEmits<{
+  /** A day was tapped; the date is YYYY-MM-DD */
+  select: [dateKey: string]
 }>()
 
 const weekdays = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
@@ -32,6 +38,7 @@ const cells = computed(() => buildMonthCalendarCells(
   props.month,
   props.hits,
   props.income,
+  props.transfers,
   now.value,
 ))
 
@@ -54,6 +61,9 @@ function dayLabel(cell: MonthCalendarCell) {
   if (cell.income) {
     parts.push(`${currency.format(cell.income.amount)} ${cell.income.isPlanned ? 'planned income' : 'income'}`)
   }
+  if (cell.transfers) {
+    parts.push(`${cell.transfers} ${cell.transfers === 1 ? 'transfer' : 'transfers'}`)
+  }
   return parts.join(', ')
 }
 
@@ -63,7 +73,7 @@ function transactionColor(budgetId: string | null) {
 </script>
 
 <template>
-  <GlowCard title="Daily activity" :subtitle="monthLabel" class="col-span-2 lg:hidden">
+  <GlowCard title="Daily activity" :subtitle="monthLabel">
     <div class="mt-3 grid grid-cols-7" aria-hidden="true">
       <span
         v-for="weekday in weekdays"
@@ -80,16 +90,18 @@ function transactionColor(budgetId: string | null) {
         :key="cell?.dateKey ?? `empty-${index}`"
         class="aspect-square min-w-0"
       >
-        <div
+        <button
           v-if="cell"
-          class="relative flex size-full flex-col rounded-xl border-2 p-1"
+          type="button"
+          class="relative flex size-full cursor-pointer flex-col rounded-xl border-2 p-1 text-left transition-transform focus:outline-none focus-visible:ring-2 focus-visible:ring-green-500 active:scale-95"
           :class="cell.isToday
             ? 'border-green-500 bg-green-500/10'
             : 'border-transparent bg-gray-500/5 dark:bg-white/5'"
-          role="img"
+          aria-haspopup="dialog"
           :aria-current="cell.isToday ? 'date' : undefined"
           :aria-label="dayLabel(cell)"
           :title="dayLabel(cell)"
+          @click="emit('select', cell.dateKey)"
         >
           <span class="text-xs font-bold leading-none sm:text-sm">{{ cell.day }}</span>
           <!-- The logo's coin: filled once the day arrives, an outline while planned -->
@@ -99,23 +111,31 @@ function transactionColor(budgetId: string | null) {
             :class="cell.income.isPlanned ? 'text-green-600 dark:text-green-400' : 'bg-green-500 text-white'"
             aria-hidden="true"
           >$</span>
+          <!-- A busy day's markers are cut off inside its own square -->
           <span
-            class="mt-auto flex flex-wrap items-end gap-0.5"
+            class="mt-auto flex min-h-0 flex-wrap items-end gap-0.5 overflow-hidden max-[359px]:gap-px"
             :class="{ 'max-[359px]:pr-3': cell.income }"
             aria-hidden="true"
           >
+            <!-- Arrows, so transfers are not read as another expense dot. First, so
+                 that a busy day never cuts them off. -->
+            <UIcon
+              v-if="cell.transfers"
+              name="heroicons:arrows-right-left-20-solid"
+              class="-my-0.5 size-3 shrink-0 text-blue-500 max-[359px]:size-2.5 sm:size-4"
+            />
             <span
               v-for="transaction in cell.transactions"
               :key="transaction.id"
-              class="size-1.5 rounded-full sm:size-2"
+              class="size-1.5 rounded-full max-[359px]:size-1 sm:size-2"
               :style="{ backgroundColor: transactionColor(transaction.budgetId) }"
             />
           </span>
-        </div>
+        </button>
       </div>
     </div>
 
-    <div class="mt-3 flex items-center justify-center gap-4 text-xs text-muted" aria-hidden="true">
+    <div class="mt-3 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-xs text-muted" aria-hidden="true">
       <span class="flex items-center gap-1.5">
         <span class="flex size-3.5 items-center justify-center rounded-full border-[1.5px] border-green-500 bg-green-500 text-[9px] font-extrabold leading-none text-white">$</span>
         Income
@@ -124,6 +144,11 @@ function transactionColor(budgetId: string | null) {
         <span class="flex size-3.5 items-center justify-center rounded-full border-[1.5px] border-green-500 text-[9px] font-extrabold leading-none text-green-600 dark:text-green-400">$</span>
         Planned income
       </span>
+      <span class="flex items-center gap-1.5">
+        <UIcon name="heroicons:arrows-right-left-20-solid" class="size-3.5 text-blue-500" />
+        Transfer
+      </span>
     </div>
+    <p class="mt-2 text-center text-xs text-muted">Tap a day to see its transactions.</p>
   </GlowCard>
 </template>

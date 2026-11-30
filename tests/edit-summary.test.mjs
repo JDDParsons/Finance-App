@@ -14,8 +14,7 @@ test('expense and income modals are titled without "Edit" because they open read
   for (const file of [
     'app/components/budgets/ExpensesList.vue',
     'app/components/budgets/IncomeRecordsList.vue',
-    'app/components/cashflow/AllExpenses.vue',
-    'app/components/cashflow/AllIncome.vue',
+    'app/components/cashflow/DayTransactionsSheet.vue',
   ]) {
     assert.doesNotMatch(await read(file), /<h2[^>]*>Edit (Expense|Income)<\/h2>/, file)
   }
@@ -93,12 +92,12 @@ test('the card deletes by swiping left, with the usual confirmation', async () =
 })
 
 test('lists show one expandable card per expense and tables keep the modal', async () => {
-  for (const file of ['app/components/budgets/ExpensesList.vue', 'app/components/cashflow/AllExpenses.vue']) {
+  for (const file of ['app/components/budgets/ExpensesList.vue', 'app/components/cashflow/DayTransactionsSheet.vue']) {
     const source = await read(file)
     assert.match(source, /<ExpenseCard[\s\S]*?:expanded="expandedId === hit\.id"/, file)
     assert.doesNotMatch(source, /ExpenseEdit/, file)
   }
-  assert.doesNotMatch(await read('app/components/cashflow/AllExpenses.vue'), /<UModal/)
+  assert.doesNotMatch(await read('app/components/cashflow/DayTransactionsSheet.vue'), /<UModal/)
   assert.match(await read('app/components/cashflow/TransactionsTable.vue'), /<ExpenseCard[\s\S]*?modal/)
   // Choosing a budget opens over the card instead of replacing it.
   assert.match(await read('app/components/ExpenseCard.vue'), /<UModal v-model:open="choosingBudget">/)
@@ -125,7 +124,7 @@ test('the income card is the expense card for income: same fields, layout and ge
 })
 
 test('income lists show one expandable card per record and the table keeps the modal', async () => {
-  for (const file of ['app/components/budgets/IncomeRecordsList.vue', 'app/components/cashflow/AllIncome.vue']) {
+  for (const file of ['app/components/budgets/IncomeRecordsList.vue', 'app/components/cashflow/DayTransactionsSheet.vue']) {
     const source = await read(file)
     assert.match(source, /<IncomeCard[\s\S]*?:expanded="expandedId === row\.id"/, file)
     assert.doesNotMatch(source, /IncomeEdit|<UModal/, file)

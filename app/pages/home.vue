@@ -4,7 +4,6 @@ import { useSelectedMonthTitle } from '~/composables/useSelectedMonthTitle'
 import { useStatusMessage } from '~/composables/useStatusMessage'
 // import MonthlyExpensesChart from '~/components/home/MonthlyExpensesChart.vue'
 import CumulativeSpendingChart from '~/components/home/CumulativeSpendingChart.vue'
-import DailySpendingCalendar from '~/components/home/DailySpendingCalendar.vue'
 import DailySpendingFigure from '~/components/home/DailySpendingFigure.vue'
 import { resolveDonutIncome } from '../../utils/homeChart'
 import { chartGradient } from '../../utils/chartGradient'
@@ -320,49 +319,41 @@ const chartFigures = computed(() => [
                     :loading="store.loading"
                 />
 
-                <GlowCard
-                    title="Expenses and income"
-                    :subtitle="statusMessage.subtitle"
-                    class="col-span-2 lg:col-span-1"
-                >
-                    <div v-if="store.loading" class="mx-auto h-[200px] w-full max-w-sm">
-                        <USkeleton class="w-full h-full opacity-40" style="border-radius: 50% 50% 0 0 / 100% 100% 0 0;" />
-                    </div>
-
-                    <div v-else class="relative isolate mx-auto h-[200px] w-full max-w-sm">
-                        <Doughnut class="relative z-20" :data="chartData" :options="chartOptions" :plugins="gaugePlugins" />
-                        <GaugeNeedle :angle="needleAngle" :color="chartColors.expenses" />
-                    </div>
-
-                    <dl class="mt-2 grid grid-cols-3 gap-2 text-center">
-                        <div
-                            v-for="figure in chartFigures"
-                            :key="figure.id"
-                            class="flex min-w-0 flex-col justify-between gap-1 rounded-xl bg-gray-500/5 px-1 py-2 dark:bg-white/5"
-                        >
-                            <dt class="text-[10px] font-bold uppercase leading-tight tracking-wide text-muted">{{ figure.label }}</dt>
-                            <dd class="text-lg font-extrabold leading-none tracking-tight tabular-nums max-[374px]:text-base" :class="figure.tone">
-                                <HomeCountUpAmount :amount="store.loading ? null : figure.amount" />
-                            </dd>
+                <HomeChartCarousel class="col-span-2" :labels="['Expenses and income', 'Cumulative expenses']">
+                    <GlowCard
+                        title="Expenses and income"
+                        :subtitle="statusMessage.subtitle"
+                    >
+                        <div v-if="store.loading" class="mx-auto h-[200px] w-full max-w-sm">
+                            <USkeleton class="w-full h-full opacity-40" style="border-radius: 50% 50% 0 0 / 100% 100% 0 0;" />
                         </div>
-                    </dl>
-                </GlowCard>
 
-                <DailySpendingCalendar
-                    :year="store.selectedMonth.year"
-                    :month="store.selectedMonth.month"
-                    :hits="store.budgetHits"
-                    :income="store.income"
-                    :budgets="store.budgets"
-                />
+                        <div v-else class="relative isolate mx-auto h-[200px] w-full max-w-sm">
+                            <Doughnut class="relative z-20" :data="chartData" :options="chartOptions" :plugins="gaugePlugins" />
+                            <GaugeNeedle :angle="needleAngle" :color="chartColors.expenses" />
+                        </div>
 
-                <GlowCard
-                    title="Cumulative trends"
-                    subtitle="Compare your spending to previous months"
-                    class="col-span-2 lg:col-span-1"
-                >
-                    <CumulativeSpendingChart class="mt-3" />
-                </GlowCard>
+                        <dl class="mt-2 grid grid-cols-3 gap-2 text-center">
+                            <div
+                                v-for="figure in chartFigures"
+                                :key="figure.id"
+                                class="flex min-w-0 flex-col justify-between gap-1 rounded-xl bg-gray-500/5 px-1 py-2 dark:bg-white/5"
+                            >
+                                <dt class="text-[10px] font-bold uppercase leading-tight tracking-wide text-muted">{{ figure.label }}</dt>
+                                <dd class="text-lg font-extrabold leading-none tracking-tight tabular-nums max-[374px]:text-base" :class="figure.tone">
+                                    <HomeCountUpAmount :amount="store.loading ? null : figure.amount" />
+                                </dd>
+                            </div>
+                        </dl>
+                    </GlowCard>
+
+                    <GlowCard
+                        title="Cumulative expenses"
+                        subtitle="Compare your spending to previous months"
+                    >
+                        <CumulativeSpendingChart class="mt-3" />
+                    </GlowCard>
+                </HomeChartCarousel>
 
                 <DailySpendingFigure
                     :year="store.selectedMonth.year"

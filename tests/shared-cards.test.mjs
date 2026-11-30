@@ -14,8 +14,8 @@ test('only the Home card carries the Budgify money tree', async () => {
   assert.deepEqual(users, ['components/home/RemainingCard.vue'])
 })
 
-test('budgets, cash flow and savings keep the shared tabs', async () => {
-  for (const page of ['budgets', 'cashflow', 'savings']) {
+test('budgets and savings keep the shared tabs', async () => {
+  for (const page of ['budgets', 'savings']) {
     assert.match(await read(`app/pages/${page}/index.vue`), /<SegmentedControl/, page)
   }
 })
