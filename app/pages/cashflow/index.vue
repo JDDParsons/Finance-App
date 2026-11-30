@@ -4,6 +4,12 @@ import { useTransactionViewStore } from '~/stores/transactionView'
 useHead({ title: 'Cash Flow | Budgify' })
 
 const transactionView = useTransactionViewStore()
+
+const typeOptions = [
+  { value: 'expense' as const, label: 'Expenses' },
+  { value: 'income' as const, label: 'Income' },
+  { value: 'transfer' as const, label: 'Transfers' },
+]
 </script>
 
 <template>
@@ -18,11 +24,7 @@ const transactionView = useTransactionViewStore()
     <!-- Mobile/tablet: segmented transaction view -->
     <div data-month-content class="pb-28 lg:pb-6 lg:hidden">
       <div class="mt-4 mb-2">
-        <div class="mb-4 grid grid-cols-3 rounded-xl bg-gray-100 p-1 dark:bg-gray-800">
-          <UButton :variant="transactionView.selectedType === 'expense' ? 'solid' : 'ghost'" block @click="transactionView.selectType('expense')">Expenses</UButton>
-          <UButton :variant="transactionView.selectedType === 'income' ? 'solid' : 'ghost'" block @click="transactionView.selectType('income')">Income</UButton>
-          <UButton :variant="transactionView.selectedType === 'transfer' ? 'solid' : 'ghost'" block @click="transactionView.selectType('transfer')">Transfers</UButton>
-        </div>
+        <SegmentedControl class="mb-3" label="Transaction type" :options="typeOptions" :selected="transactionView.selectedType" @select="transactionView.selectType" />
       </div>
 
       <CashflowAllExpenses v-if="transactionView.selectedType === 'expense'" />

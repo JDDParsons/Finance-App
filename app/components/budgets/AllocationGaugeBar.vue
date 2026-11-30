@@ -19,10 +19,13 @@ const pctOfIncome = computed(() => {
   return Math.round((totalAllocated.value / totalBudgetedIncome.value) * 100)
 })
 
-const remaining = computed(() => totalBudgetedIncome.value - totalAllocated.value)
-const pctRemaining = computed(() => {
-  if (!totalBudgetedIncome.value) return null
-  return Math.round((remaining.value / totalBudgetedIncome.value) * 100)
+// What is left to budget, or how far over the budgets are
+const subtitle = computed(() => {
+  if (store.loading) return undefined
+  if (pctOfIncome.value === null) return 'No budgeted income yet'
+  const left = totalBudgetedIncome.value - totalAllocated.value
+  const summary = left < 0 ? `Over budget by ${formatUSD(-left)}` : `${formatUSD(left)} left to budget`
+  return `${summary} · ${pctOfIncome.value}% allocated`
 })
 
 const isOver = computed(() => totalAllocated.value > totalBudgetedIncome.value)
@@ -57,80 +60,31 @@ function formatUSD(val) {
 </script>
 
 <template>
-  <UPopover :content="{ align: 'center' }">
-    <button
-      type="button"
-      class="w-full cursor-pointer rounded-md text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
-      aria-label="View budget allocation breakdown"
-      :disabled="store.loading"
-    >
-      <USkeleton v-if="store.loading" class="w-full rounded-full" style="height: 20px;" />
-      <template v-else>
-        <!-- Labels -->
-        <div class="flex justify-between items-baseline mb-1.5 px-0.5">
-          <p class="text-xs font-semibold text-muted">
-            Budget allocation
-          </p>
-          <p class="text-xs font-bold" :class="isOver ? 'text-error' : 'text-muted'">
-            <span v-if="isOver" class="inline-flex items-center gap-1">
-              <UIcon name="heroicons:exclamation-triangle" class="size-3.5 shrink-0" />
-              Over budget by {{ formatUSD(Math.abs(remaining)) }}
-            </span>
-            <span v-else-if="pctRemaining !== null">{{ formatUSD(remaining) }} remaining ({{ pctRemaining }}%)</span>
-            <span v-else>{{ formatUSD(totalAllocated) }} allocated</span>
-          </p>
-        </div>
+  <GlowCard title="Budget allocation" :subtitle="subtitle">
+    <USkeleton v-if="store.loading" class="mt-3 h-24 w-full rounded-xl opacity-40" />
+    <template v-else>
+      <!-- One section per budget, in its own colour -->
+      <div class="relative mt-3 flex h-5 w-full gap-0.5 overflow-hidden rounded-full bg-gray-500/10 dark:bg-white/10" aria-hidden="true">
+        <div
+          v-for="seg in segments"
+          :key="seg.id"
+          class="h-full transition-all duration-500 first:rounded-l-full"
+          :style="{ width: `${seg.pct}%`, backgroundColor: seg.color }"
+        />
 
-        <!-- Gauge track -->
-        <div class="relative w-full h-4 rounded-full overflow-hidden bg-white/30 dark:bg-white/10 border border-gray-300 dark:border-gray-600">
-          <!-- Budget segments -->
-          <div class="absolute inset-0 flex h-full">
-            <div
-              v-for="seg in segments"
-              :key="seg.id"
-              class="h-full transition-all duration-500"
-              :style="{
-                width: `${seg.pct}%`,
-                backgroundColor: `${seg.color}40`,
-              }"
-            />
-          </div>
-
-          <!-- Over-budget overflow indicator -->
-          <div
-            v-if="isOver"
-            class="absolute right-0 top-0 h-full w-1.5 rounded-r-full bg-red-500/70"
-          />
-        </div>
-      </template>
-    </button>
-
-    <template #content>
-      <div class="grid w-72 grid-cols-2 gap-3 p-3">
-        <div class="rounded-lg bg-elevated p-2">
-          <p class="mb-0.5 text-xs text-gray-400">Budgeted Income</p>
-          <p class="text-lg font-bold">{{ formatUSD(totalBudgetedIncome) }}</p>
-        </div>
-        <div class="rounded-lg bg-elevated p-2">
-          <p class="mb-0.5 text-xs text-gray-400">% Income Allocated</p>
-          <p class="text-lg font-bold" :class="isOver ? 'text-red-400' : 'text-primary'">
-            {{ pctOfIncome ?? 0 }}%
-          </p>
-        </div>
-        <div class="rounded-lg bg-elevated p-2">
-          <p class="mb-0.5 text-xs text-gray-400">Total Budgeted</p>
-          <p class="text-lg font-bold">{{ formatUSD(totalAllocated) }}</p>
-        </div>
-        <div class="rounded-lg bg-elevated p-2">
-          <p class="mb-0.5 text-xs text-gray-400">Remaining Funds</p>
-          <p
-            class="text-lg font-bold"
-            :class="remaining < 0 ? 'text-red-400' : remaining === 0 ? 'text-warning' : 'text-primary'"
-          >
-            {{ formatUSD(remaining) }}
-          </p>
-        </div>
+        <!-- Over-budget overflow indicator -->
+        <div
+          v-if="isOver"
+          class="absolute right-0 top-0 h-full w-2 rounded-r-full bg-red-500"
+        />
       </div>
+
+      <dl class="mt-3 grid grid-cols-2 gap-2">
+        <StatTile label="Budgeted income">{{ formatUSD(totalBudgetedIncome) }}</StatTile>
+        <StatTile label="Total budgeted" :tone="isOver ? 'text-amber-500 dark:text-amber-400' : 'text-green-600 dark:text-green-400'">
+          {{ formatUSD(totalAllocated) }}
+        </StatTile>
+      </dl>
     </template>
-  </UPopover>
+  </GlowCard>
 </template>

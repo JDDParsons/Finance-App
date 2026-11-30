@@ -19,7 +19,18 @@ const displayBudgets = computed(() =>
 const desktopBudgets = computed(() => [...store.budgets, ...store.incomeBudgets])
 const plannedIncome = computed(() => store.incomeBudgets.reduce((sum, b) => sum + (Number(b.currentPeriod?.amount) || 0), 0))
 const receivedIncome = computed(() => store.income.reduce((sum, row) => sum + (Number(row.amount) || 0), 0))
-const formatCurrency = (value: number) => value.toLocaleString('en-US', { style: 'currency', currency: 'USD' })
+const formatCurrency = (value: number) => value.toLocaleString('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0, minimumFractionDigits: 0 })
+
+const incomeSubtitle = computed(() => {
+  if (loading.value) return undefined
+  const above = receivedIncome.value > plannedIncome.value
+  return `${formatCurrency(Math.abs(plannedIncome.value - receivedIncome.value))} ${above ? 'above target' : 'still expected'}`
+})
+
+const typeOptions = [
+  { value: 'Expense' as const, label: 'Expenses' },
+  { value: 'Income' as const, label: 'Income' },
+]
 
 function selectType(type: 'Expense' | 'Income') {
   transactionView.selectType(type === 'Income' ? 'income' : 'expense')
@@ -57,16 +68,14 @@ watch(
       </div>
 
       <div data-month-content class="mt-4 mb-2 lg:hidden">
-        <div class="mb-4 grid grid-cols-2 rounded-xl bg-gray-100 p-1 dark:bg-gray-800">
-          <UButton :variant="selectedType === 'Expense' ? 'solid' : 'ghost'" block @click="selectType('Expense')">Expenses</UButton>
-          <UButton :variant="selectedType === 'Income' ? 'solid' : 'ghost'" block @click="selectType('Income')">Income</UButton>
-        </div>
+        <SegmentedControl class="mb-3" label="Budget type" :options="typeOptions" :selected="selectedType" @select="selectType" />
         <BudgetsAllocationGaugeBar v-if="selectedType === 'Expense'" />
-        <div v-else class="grid grid-cols-3 gap-3 rounded-2xl border border-gray-200 p-4 text-center dark:border-gray-800">
-          <div><p class="text-xs text-gray-500">Planned</p><p class="font-semibold">{{ formatCurrency(plannedIncome) }}</p></div>
-          <div><p class="text-xs text-gray-500">Received</p><p class="font-semibold text-green-600">{{ formatCurrency(receivedIncome) }}</p></div>
-          <div><p class="text-xs text-gray-500">{{ receivedIncome > plannedIncome ? 'Above target' : 'Still expected' }}</p><p class="font-semibold">{{ formatCurrency(Math.abs(plannedIncome - receivedIncome)) }}</p></div>
-        </div>
+        <GlowCard v-else title="Income progress" :subtitle="incomeSubtitle">
+          <dl class="mt-3 grid grid-cols-2 gap-2">
+            <StatTile label="Planned">{{ formatCurrency(plannedIncome) }}</StatTile>
+            <StatTile label="Received" tone="text-green-600 dark:text-green-400">{{ formatCurrency(receivedIncome) }}</StatTile>
+          </dl>
+        </GlowCard>
       </div>
 
       <UAlert v-if="error" class="mb-4" title="Error" :description="error" color="error" variant="soft" />

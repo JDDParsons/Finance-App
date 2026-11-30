@@ -67,11 +67,11 @@ async function deleteSelectedTransfer() {
       No transfers recorded for this month. Tap <strong>+</strong> to add one.
     </div>
     <section v-for="section in sections" v-else :key="section.date" class="flex flex-col gap-2">
-      <h3 class="text-sm font-semibold text-gray-600 dark:text-gray-300">{{ formatDate(section.date) }}</h3>
+      <h3 class="text-sm font-extrabold tracking-tight text-highlighted">{{ formatDate(section.date) }}</h3>
       <UCard
         v-for="transfer in section.transfers"
         :key="transfer.id"
-        class="cursor-pointer transition-colors hover:bg-gray-50 dark:hover:bg-gray-900"
+        class="cursor-pointer rounded-2xl shadow-lg shadow-emerald-600/10 ring-green-500/20 transition-colors hover:bg-gray-50 dark:hover:bg-gray-900"
         role="button"
         tabindex="0"
         :aria-label="`Edit transfer from ${accountName(transfer.account_id)} to ${accountName(transfer.destination_account_id)}`"
@@ -80,7 +80,7 @@ async function deleteSelectedTransfer() {
         @keydown.space.prevent="openTransfer(transfer)"
       >
         <div class="flex items-center gap-3">
-          <div class="flex size-10 shrink-0 items-center justify-center rounded-full bg-blue-50 text-blue-600 dark:bg-blue-950/50 dark:text-blue-300">
+          <div class="flex size-10 shrink-0 items-center justify-center rounded-full bg-linear-to-br from-blue-500 to-indigo-600 text-white shadow-md shadow-blue-600/25">
             <UIcon name="heroicons:arrows-right-left" class="size-5" />
           </div>
           <div class="min-w-0 flex-1">
@@ -97,7 +97,7 @@ async function deleteSelectedTransfer() {
               </div>
             </div>
           </div>
-          <p class="shrink-0 font-semibold text-gray-900 dark:text-white">{{ formatCurrency(transfer.amount) }}</p>
+          <p class="shrink-0 text-lg font-extrabold tracking-tight tabular-nums text-highlighted">{{ formatCurrency(transfer.amount) }}</p>
         </div>
         <p v-if="transfer.pending_sync || transfer.sync_error" class="mt-2 text-right text-xs" :class="transfer.sync_error ? 'text-red-600 dark:text-red-400' : 'text-amber-600 dark:text-amber-400'">
           {{ transfer.sync_error || 'Waiting to sync' }}

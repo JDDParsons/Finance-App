@@ -65,9 +65,9 @@ const chartData = computed(() => {
       label,
       data,
       total: data.reduce((s, v) => s + v, 0),
-      backgroundColor: color + 'CC',
-      hoverBackgroundColor: color,
-      borderRadius: 0,
+      backgroundColor: color,
+      hoverBackgroundColor: color + 'CC',
+      borderRadius: 4,
       borderSkipped: false,
     }
   })
@@ -77,6 +77,8 @@ const chartData = computed(() => {
 
   return { labels, datasets }
 })
+
+const weekTotal = computed(() => chartData.value.datasets.reduce((sum, dataset) => sum + dataset.total, 0))
 
 const formatCurrency = (v: number) =>
   new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }).format(v)
@@ -126,10 +128,9 @@ const chartOptions = computed(() => ({
 </script>
 
 <template>
-  <UCard class="shadow">
-    <p class="text-sm font-semibold text-gray-500 mb-3">Last 7 Days</p>
-    <div class="h-40">
+  <GlowCard title="Last 7 days" :subtitle="`${formatCurrency(weekTotal)} spent`">
+    <div class="mt-3 h-40">
       <Bar :data="chartData" :options="chartOptions" />
     </div>
-  </UCard>
+  </GlowCard>
 </template>

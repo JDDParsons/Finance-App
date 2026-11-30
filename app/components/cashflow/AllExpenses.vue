@@ -122,8 +122,8 @@ function setExpanded(id: string, open: boolean) {
       <div class="flex flex-col gap-4">
         <section v-for="section in dailyExpenseSections" :key="section.key" class="flex flex-col gap-2">
           <div>
-            <h3 class="text-base font-semibold text-gray-900 dark:text-gray-100">{{ section.title }}</h3>
-            <p class="text-xs text-gray-500">{{ section.dateLabel }}</p>
+            <h3 class="text-lg font-extrabold leading-tight tracking-tight text-highlighted">{{ section.title }}</h3>
+            <p class="text-xs font-semibold text-muted">{{ section.dateLabel }}</p>
           </div>
           <div v-for="hit in section.items" :key="hit.id">
             <ExpenseCard
