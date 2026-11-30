@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useFinanceStore } from '~/stores/finance'
+import { useReportStore } from '~/stores/report'
 import { getMissingBudgetPeriodMessage } from '~/utils/budgetErrors'
 import { accountDisplayName } from '../../utils/accountAppearance'
 
@@ -20,11 +21,12 @@ const emit = defineEmits<{
 }>()
 
 const store = useFinanceStore()
+const reportStore = useReportStore()
 const { budgetIcon } = useBudgetIcon()
 
 // What is saved comes from the expense in the store, so the card follows refreshes,
 // queued changes and edits made elsewhere.
-const hit = computed(() => store.budgetHits.find((h: any) => h.id === props.expenseId) ?? null)
+const hit = computed(() => store.findExpense(props.expenseId))
 const isOpen = computed(() => !!props.modal || expanded.value)
 
 interface ExpenseValues {
@@ -72,7 +74,8 @@ watch(() => valuesKey(savedValues()), () => {
     if (!dirty.value) resetDraft()
 })
 
-const amountNumber = computed(() => draft.amount.trim() === '' ? null : Number(draft.amount))
+// Vue gives a number input's value back as a number once something is typed in it.
+const amountNumber = computed(() => String(draft.amount).trim() === '' ? null : Number(draft.amount))
 
 const deleting = ref(false)
 const error = ref<string | null>(null)
@@ -96,7 +99,21 @@ const tagPicker = ref<{ open: () => void } | null>(null)
 const amountInput = ref<HTMLInputElement | null>(null)
 const notesInput = ref<HTMLTextAreaElement | null>(null)
 
-const chosenBudget = computed(() => draft.budgetId ? store.budgets.find((b: any) => b.id === draft.budgetId) ?? null : null)
+// A custom report shows expenses from other months, whose budgets the selected
+// month may not have.
+function findBudget(id: string | null): any {
+    if (!id) return null
+    return store.budgets.find((b: any) => b.id === id) ?? reportStore.budgets.find(b => b.id === id) ?? null
+}
+const chosenBudget = computed(() => findBudget(draft.budgetId))
+
+// The picker offers the budgets of the expense's own month, when they are known.
+const pickerBudgets = computed(() => {
+    const { year, month } = store.selectedMonth
+    const selected = `${year}-${String(month).padStart(2, '0')}`
+    if (draft.date.startsWith(selected)) return store.budgets
+    return reportStore.budgetsForMonth(draft.date) ?? store.budgets
+})
 const budgetColor = computed<string | null>(() => chosenBudget.value?.color ?? null)
 const borderColor = computed(() => budgetColor.value || '#E5E7EB')
 
@@ -118,7 +135,7 @@ const accountChoice = computed({
 
 const creator = computed(() => {
     const userId = hit.value?.user_id
-    return userId ? store.userProfiles.get(userId) ?? null : null
+    return userId ? store.userProfiles.get(userId) ?? reportStore.profiles.get(userId) ?? null : null
 })
 
 // Existing payees for the chosen budget, the same suggestions the create flow shows.
@@ -252,7 +269,7 @@ async function saveAll() {
         resetDraft()
         finish()
     } catch (err: any) {
-        const budgetName = store.budgets.find((b: any) => b.id === next.budgetId)?.name ?? chosenBudget.value?.name ?? 'This budget'
+        const budgetName = findBudget(next.budgetId)?.name ?? chosenBudget.value?.name ?? 'This budget'
         error.value = getMissingBudgetPeriodMessage(err, budgetName, next.date)
             || err?.message
             || 'Error updating expense'
@@ -382,7 +399,7 @@ function onClickCapture(event: MouseEvent) {
             <template #content>
                 <UCard>
                     <BudgetsChooseBudget
-                        :budgets="store.budgets"
+                        :budgets="pickerBudgets"
                         :expenses-only="true"
                         @select="handleBudgetSelect"
                     />

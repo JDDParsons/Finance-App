@@ -13,7 +13,7 @@ test('only the installed iOS app moves the top of the page down', async () => {
 })
 
 test('every page with an avatar starts with the top spacing', async () => {
-  for (const page of ['home', 'budgets/index', 'budgets/[id]', 'budgets/create', 'cashflow/index', 'savings/index', 'profile/index', 'settings/index', 'settings/accounts', 'settings/entities', 'settings/tags', 'upload/index']) {
+  for (const page of ['home', 'budgets/index', 'budgets/[id]', 'budgets/create', 'cashflow/index', 'savings/index', 'profile/index', 'settings/index', 'settings/accounts', 'settings/entities', 'settings/tags', 'upload/index', 'cashflow/reports']) {
     const source = await read(`app/pages/${page}.vue`)
     assert.match(source, /pt-page-top/, page)
     assert.doesNotMatch(source, /AppHeader|UHeader/, page)

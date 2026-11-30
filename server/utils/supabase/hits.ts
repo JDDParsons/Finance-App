@@ -12,10 +12,10 @@ function getClient(supabase: SupabaseClient) {
 }
 
 // Expense rows carry `tags`: the names of their tags, which are unique per household.
-const EXPENSE_SELECT = '*, Budget_Hit_Tag(tag_id)'
+export const EXPENSE_SELECT = '*, Budget_Hit_Tag(tag_id)'
 
 /** Replaces the joined tag ids of expense rows with a sorted list of tag names. */
-async function withTagNames(supabase: SupabaseClient, rows: any[]) {
+export async function withTagNames(supabase: SupabaseClient, rows: any[]) {
   if (!rows.some(row => row.Budget_Hit_Tag?.length)) {
     return rows.map(({ Budget_Hit_Tag: _links, ...row }) => ({ ...row, tags: [] as string[] }))
   }

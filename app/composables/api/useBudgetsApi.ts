@@ -1,6 +1,11 @@
 import { apiFetch } from '~/composables/useApiToken'
 
 export function useBudgetsApi() {
+  /** Every budget of the household, of both types, whatever months it is in. */
+  function getBudgets() {
+    return apiFetch<any[]>('/api/budgets')
+  }
+
   function getBudgetsByMonth(year: number, month: number, type: 'Expense' | 'Income' = 'Expense') {
     return apiFetch<any[]>(`/api/budgets/by-month?year=${year}&month=${month}&type=${type}`)
   }
@@ -56,6 +61,7 @@ export function useBudgetsApi() {
   }
 
   return {
+    getBudgets,
     getBudgetsByMonth,
     getAvailableBudgetMonths,
     getAvailableBudgets,
