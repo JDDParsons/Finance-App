@@ -1,4 +1,4 @@
-import { normalizeEntityKey, cleanEntityName } from './entities.ts'
+import { normalizeEntityKey } from './entities.ts'
 import { monthStart } from './monthRange.ts'
 
 /** The budget filter's value for expenses that have no budget. */
@@ -92,42 +92,4 @@ export function groupByDate<T extends ReportExpense>(rows: T[]) {
     else days.set(key, [row])
   }
   return [...days].map(([date, dayRows]) => ({ date, rows: dayRows, total: totalAmount(dayRows) }))
-}
-
-/**
- * What the filters offer: the budgets, payees and tags of the loaded expenses.
- * What is already chosen stays listed, even when the new dates have none of it,
- * so that it can be taken off. Payees spelled alike are one choice, shown with
- * its most used spelling.
- */
-export function reportChoices(
-  rows: ReportExpense[],
-  chosen: Pick<ReportFilters, 'budgets' | 'payees' | 'tags'>,
-) {
-  const budgets = new Set<string>(chosen.budgets)
-  const tags = new Set<string>(chosen.tags)
-  const spellings = new Map<string, Map<string, number>>(chosen.payees.map(key => [key, new Map()]))
-
-  for (const row of rows) {
-    budgets.add(row.budget_id ?? NO_BUDGET)
-    for (const tag of row.tags ?? []) tags.add(tag)
-
-    const key = normalizeEntityKey(row.entity)
-    if (!key) continue
-    const uses = spellings.get(key) ?? new Map<string, number>()
-    const name = cleanEntityName(row.entity)
-    uses.set(name, (uses.get(name) ?? 0) + 1)
-    spellings.set(key, uses)
-  }
-
-  const payees = [...spellings].map(([key, uses]) => ({
-    key,
-    name: [...uses].sort(([nameA, a], [nameB, b]) => b - a || nameA.localeCompare(nameB))[0]?.[0] ?? key,
-  }))
-
-  return {
-    budgets: [...budgets],
-    payees: payees.sort((a, b) => a.name.localeCompare(b.name)),
-    tags: [...tags].sort(),
-  }
 }

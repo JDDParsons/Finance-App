@@ -85,15 +85,15 @@ html:not(.app-loaded) body {
    - top-safe-4: use instead of top-4 on position:fixed elements near the top
    - pt-safe:    use instead of inline padding-top on panels/modals that start flush at the top
    - pb-safe:    use instead of inline padding-bottom for bottom-fixed bars and nav */
-/* A card with a solid outline and a faint band of light that now and then crosses
-   slowly, behind what is on the card. Give it one of the colours below as well:
-   they set the outline, the band, and a see-through gradient fill if it has one. */
+/* The cash flow summary's card: a solid green outline and a faint band of light
+   that now and then crosses slowly, behind what is on the card. It has no fill of
+   its own, so its background follows light or dark mode. The band is green, as a
+   white one would not show on white. */
 @utility shimmer-card {
   position: relative;
   isolation: isolate;
   overflow: hidden;
-  border: 2px solid var(--shimmer-edge);
-  background-image: linear-gradient(135deg, var(--shimmer-from), var(--shimmer-via) 55%, var(--shimmer-to));
+  border: 2px solid var(--color-green-500);
 
   &::after {
     content: '';
@@ -101,7 +101,7 @@ html:not(.app-loaded) body {
     inset: 0;
     z-index: -1;
     pointer-events: none;
-    background-image: linear-gradient(110deg, transparent 30%, var(--shimmer-shine) 50%, transparent 70%);
+    background-image: linear-gradient(110deg, transparent 30%, rgb(34 197 94 / 0.18) 50%, transparent 70%);
     /* Off the card at rest, so nothing shows without the animation */
     transform: translateX(-100%);
     animation: card-shimmer 8s ease-in-out infinite;
@@ -123,25 +123,6 @@ html:not(.app-loaded) body {
   100% {
     transform: translateX(100%);
   }
-}
-
-/* No fill of its own, so the card's background follows light or dark mode. The
-   band is gold, as a white one would not show on white. */
-@utility shimmer-gold {
-  --shimmer-edge: var(--color-yellow-400);
-  --shimmer-from: transparent;
-  --shimmer-via: transparent;
-  --shimmer-to: transparent;
-  --shimmer-shine: rgb(250 204 21 / 0.2);
-}
-
-/* Expenses: the amber to orange of the Home page's expenses */
-@utility shimmer-orange {
-  --shimmer-edge: var(--color-orange-500);
-  --shimmer-from: rgb(251 191 36 / 0.6);
-  --shimmer-via: rgb(249 115 22 / 0.48);
-  --shimmer-to: rgb(234 88 12 / 0.65);
-  --shimmer-shine: rgb(254 252 232 / 0.22);
 }
 
 @utility top-safe-4 {

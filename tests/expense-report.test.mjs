@@ -8,7 +8,6 @@ import {
   filterReportExpenses,
   groupByDate,
   monthDateRange,
-  reportChoices,
   totalAmount,
 } from '../utils/expenseReport.ts'
 import { fetchAllRows } from '../utils/fetchAllRows.ts'
@@ -72,14 +71,6 @@ test('the total is added in cents, and days are listed newest first', () => {
   ])
 })
 
-test('filters offer what the expenses have, and keep what is already chosen', () => {
-  const choices = reportChoices(rows, { budgets: ['rent'], payees: ['esso'], tags: ['#old'] })
-
-  assert.deepEqual(choices.budgets.sort(), ['food', 'gas', NO_BUDGET, 'rent'].sort())
-  assert.deepEqual(choices.payees.map(payee => payee.key), ['costco', 'esso', 'shell'])
-  assert.deepEqual(choices.tags, ['#old', '#trip', '#work'])
-})
-
 test('every page of rows is read, even when the server gives fewer than asked', async () => {
   const all = Array.from({ length: 25 }, (_, index) => index)
   for (const serverLimit of [10, 4]) {
@@ -103,26 +94,49 @@ test('the report route checks the dates and reads only the household\'s expenses
   assert.equal((helper.match(/\.eq\('household_id', householdId\)/g) ?? []).length, 3)
 })
 
-test('cash flow links to the report from a gold card below the calendar', async () => {
+test('cash flow links to the report from a card below the calendar', async () => {
   const page = await read('app/pages/cashflow/index.vue')
   const link = await read('app/components/cashflow/ReportsLink.vue')
 
   assert.match(page, /<CashflowDailySpendingCalendar[\s\S]*<CashflowReportsLink \/>/)
   assert.match(link, /to="\/cashflow\/reports"/)
-  // A gold outline around the theme's background, which follows light or dark mode.
-  assert.match(link, /shimmer-card shimmer-gold [^"]*\bbg-default\b/)
+  // A green outline around the theme's background, which follows light or dark mode.
+  assert.match(link, /shimmer-card [^"]*\bbg-default\b/)
   assert.match(link, />Cash-flow summary</)
   assert.match(link, /View your cash-flow for any date range and choose how to filter your report\./)
   // The sack is the card's icon, and shows again, large and faint, behind the text.
   assert.equal((link.match(/name="fa7-solid:sack-dollar"/g) ?? []).length, 2)
 })
 
-test('the gold link and the orange total share a style whose shimmer stops for reduced motion', async () => {
+test('the link card shimmers in a green outline, and stops for reduced motion', async () => {
   const css = await read('app/assets/css/main.css')
 
-  for (const colour of ['gold', 'orange']) assert.match(css, new RegExp(`@utility shimmer-${colour} \\{[^}]*--shimmer-edge`))
-  assert.match(css, /@utility shimmer-card \{[\s\S]*border: 2px solid[\s\S]*animation: card-shimmer[\s\S]*prefers-reduced-motion: reduce[\s\S]*animation: none/)
-  assert.match(await read('app/pages/cashflow/reports.vue'), /class="shimmer-card shimmer-orange [^"]*"[^>]*>\s*<p[^>]*>Total expenses/)
+  assert.match(css, /@utility shimmer-card \{[\s\S]*border: 2px solid var\(--color-green-500\)[\s\S]*animation: card-shimmer[\s\S]*prefers-reduced-motion: reduce[\s\S]*animation: none/)
+  assert.doesNotMatch(css, /shimmer-(gold|orange)/)
+})
+
+test('the total is orange on the theme\'s background, without a shimmer', async () => {
+  const page = await read('app/pages/cashflow/reports.vue')
+  const card = page.match(/class="([^"]*)" aria-live="polite">\s*<p[^>]*>Total expenses/)?.[1] ?? ''
+
+  for (const name of ['border-orange-500', 'bg-default', 'text-orange-600', 'dark:text-orange-400']) {
+    assert.ok(card.split(' ').includes(name), name)
+  }
+  assert.doesNotMatch(page, /shimmer/)
+})
+
+test('a report runs only when Go is tapped, and then the filters fold away', async () => {
+  const page = await read('app/pages/cashflow/reports.vue')
+
+  // Only Go sets what is loaded, and nothing loads without it.
+  assert.equal((page.match(/applied\.value = /g) ?? []).length, 1)
+  assert.match(page, /async function load\(\) \{\s+if \(!applied\.value/)
+  assert.match(page, /function run\(\) \{[\s\S]*applied\.value = \{[\s\S]*isFiltersOpen\.value = false[\s\S]*load\(\)\n\}/)
+  assert.match(page, /@submit\.prevent="run"[\s\S]*type="submit"[\s\S]*>\s+Go\s+<\/UButton>/)
+  // The folded filters open again from their heading.
+  assert.match(page, /:aria-expanded="isFiltersOpen"[\s\S]*@click="isFiltersOpen = !isFiltersOpen"/)
+  // Results follow what Go was tapped with, not what is being edited.
+  assert.match(page, /filterReportExpenses\(reportStore\.expenses, applied\.value\.range, applied\.value\.filters\)/)
 })
 
 test('the report starts on the selected month and shows a total above expense cards', async () => {

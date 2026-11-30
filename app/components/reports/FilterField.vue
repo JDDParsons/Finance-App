@@ -78,7 +78,7 @@ function toggle(value: string) {
       />
 
       <p v-if="!shownOptions.length" class="py-8 text-center text-muted">
-        {{ options.length ? 'Nothing matches your search.' : 'There is nothing to filter by in these dates.' }}
+        {{ options.length ? 'Nothing matches your search.' : 'There is nothing to filter by yet.' }}
       </p>
 
       <ul v-else class="flex flex-col gap-1">

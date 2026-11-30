@@ -2,14 +2,16 @@
 import { useFinanceStore } from '~/stores/finance'
 import { useReportStore } from '~/stores/report'
 import { useReportsApi } from '~/composables/api/useReportsApi'
+import { useBudgetsApi } from '~/composables/api/useBudgetsApi'
+import { useEntitiesApi } from '~/composables/api/useEntitiesApi'
 import {
   NO_BUDGET,
   dateRangeError,
   filterReportExpenses,
   groupByDate,
   monthDateRange,
-  reportChoices,
   totalAmount,
+  type DateRange,
   type ReportFilters,
   type TagMatch,
 } from '../../../utils/expenseReport'
@@ -23,6 +25,8 @@ const store = useFinanceStore()
 const reportStore = useReportStore()
 const appData = useAppData()
 const { getExpenseReport } = useReportsApi()
+const { getBudgets } = useBudgetsApi()
+const { listEntities } = useEntitiesApi()
 const { budgetIcon } = useBudgetIcon()
 
 const range = reactive({ from: '', to: '' })
@@ -37,22 +41,31 @@ const stopWaiting = watchEffect(() => {
 })
 
 const rangeError = computed(() => range.from || range.to ? dateRangeError(range) : null)
-const rangeKey = computed(() => range.from && !rangeError.value ? `${range.from}/${range.to}` : '')
+const canRun = computed(() => !dateRangeError(range) && !appData.isOffline.value)
+
+// What "Go" was last tapped with. The report shows this, so changing the dates or
+// filters above changes nothing until "Go" is tapped again.
+const applied = shallowRef<{ range: DateRange, filters: ReportFilters } | null>(null)
+const appliedKey = computed(() => applied.value ? `${applied.value.range.from}/${applied.value.range.to}` : '')
+// The dates and filters fold away once a report is run
+const isFiltersOpen = ref(true)
+// How many cards are drawn
+const limit = ref(PAGE_SIZE)
 
 // The dates of the rows on screen
 const loadedKey = ref('')
 const loadError = ref<string | null>(null)
-const isLoaded = computed(() => !!rangeKey.value && loadedKey.value === rangeKey.value)
+const isLoaded = computed(() => !!applied.value && loadedKey.value === appliedKey.value)
 
-// Dates can change faster than reports load, so only the latest request counts.
+// A report can be run again before the last one arrives, so only the latest counts.
 let latestRequest = 0
 
 async function load() {
-  const key = rangeKey.value
+  if (!applied.value || appData.isOffline.value) return
+  const key = appliedKey.value
+  const { from, to } = applied.value.range
   const request = ++latestRequest
   loadError.value = null
-  if (!key || appData.isOffline.value) return
-  const { from, to } = range
   try {
     // The server only knows about changes that have synced.
     await appData.syncOutbox().catch(() => {})
@@ -65,31 +78,72 @@ async function load() {
   }
 }
 
-// A short wait, as typing a date passes through other valid dates
-let loadTimer: ReturnType<typeof setTimeout> | undefined
-function scheduleLoad() {
-  clearTimeout(loadTimer)
-  loadTimer = setTimeout(load, 300)
+function run() {
+  if (!canRun.value) return
+  applied.value = {
+    range: { ...range },
+    filters: {
+      budgets: [...filters.budgets],
+      payees: [...filters.payees],
+      tags: [...filters.tags],
+      tagMatch: filters.tagMatch,
+    },
+  }
+  isFiltersOpen.value = false
+  limit.value = PAGE_SIZE
+  expandedId.value = null
+  // Each "Go" fetches afresh
+  loadedKey.value = ''
+  load()
 }
 
-watch([rangeKey, () => appData.isOffline.value], scheduleLoad, { immediate: true })
-// The app's data changed (a transaction was added or changed, or it was refreshed)
-watch(() => appData.lastSyncedAt.value, scheduleLoad)
+// What the filters offer: all the household's budgets and payees, so that they
+// can be picked before a report is run.
+const allBudgets = ref<any[]>([])
+const allEntities = ref<Array<{ key: string, name: string, expenseCount: number }>>([])
+const choicesLoaded = ref(false)
+const choicesFailed = ref(false)
+
+async function loadChoices() {
+  if (choicesLoaded.value || appData.isOffline.value) return
+  choicesFailed.value = false
+  try {
+    const [budgets, entities] = await Promise.all([getBudgets(), listEntities()])
+    allBudgets.value = budgets
+    allEntities.value = entities
+    choicesLoaded.value = true
+  } catch {
+    choicesFailed.value = true
+  }
+}
+
+onMounted(loadChoices)
+
+watch(() => appData.isOffline.value, (offline) => {
+  if (offline) return
+  loadChoices()
+  if (!isLoaded.value) load()
+})
+
+// The app's data changed (a transaction was added or changed, or it was refreshed).
+// A short wait lets changes that come together load the report once.
+let reloadTimer: ReturnType<typeof setTimeout> | undefined
+watch(() => appData.lastSyncedAt.value, () => {
+  clearTimeout(reloadTimer)
+  if (applied.value) reloadTimer = setTimeout(load, 300)
+})
 
 onUnmounted(() => {
-  clearTimeout(loadTimer)
+  clearTimeout(reloadTimer)
   latestRequest++
   reportStore.clear()
 })
 
-const matches = computed(() => isLoaded.value
-  ? filterReportExpenses(reportStore.expenses, range, filters)
+const matches = computed(() => applied.value && isLoaded.value
+  ? filterReportExpenses(reportStore.expenses, applied.value.range, applied.value.filters)
   : [])
 const total = computed(() => totalAmount(matches.value))
 const days = computed(() => groupByDate(matches.value))
-
-const limit = ref(PAGE_SIZE)
-watch([rangeKey, filters], () => { limit.value = PAGE_SIZE })
 
 // Whole days are drawn, so a day's total always matches the cards under it.
 const shownDays = computed(() => {
@@ -102,26 +156,26 @@ const shownDays = computed(() => {
 })
 const hasMore = computed(() => shownDays.value.length < days.value.length)
 
-const choices = computed(() => reportChoices(isLoaded.value ? reportStore.expenses : [], filters))
-
-const budgetOptions = computed(() => {
-  const options = choices.value.budgets.map((id) => {
-    if (id === NO_BUDGET) return { value: id, label: 'No budget', icon: 'heroicons:question-mark-circle-solid', color: null }
-    const budget: any = reportStore.budgets.find(item => item.id === id) ?? store.budgets.find((item: any) => item.id === id)
-    const name = budget?.name ?? 'Unknown budget'
-    return { value: id, label: name, icon: budget?.icon ?? budgetIcon(name), color: budget?.color ?? null }
-  })
-  // By name, with "No budget" last
-  return options.sort((a, b) =>
-    Number(a.value === NO_BUDGET) - Number(b.value === NO_BUDGET) || a.label.localeCompare(b.label))
-})
-const payeeOptions = computed(() => choices.value.payees.map(payee => ({ value: payee.key, label: payee.name })))
-const tagOptions = computed(() => choices.value.tags.map(name => ({
-  value: name,
-  label: name,
-  icon: 'fa7-solid:tag',
-  color: store.tagsByName.get(name)?.color ?? null,
-})))
+const budgetOptions = computed(() => [
+  ...allBudgets.value
+    .filter(budget => budget.type === 'Expense')
+    .map(budget => ({
+      value: budget.id as string,
+      label: budget.name as string,
+      icon: (budget.icon ?? budgetIcon(budget.name)) as string,
+      color: (budget.color ?? null) as string | null,
+    }))
+    .sort((a, b) => a.label.localeCompare(b.label)),
+  { value: NO_BUDGET, label: 'No budget', icon: 'heroicons:question-mark-circle-solid', color: null },
+])
+// Payees of expenses, not those only seen on income
+const payeeOptions = computed(() => allEntities.value
+  .filter(entity => entity.expenseCount > 0)
+  .map(entity => ({ value: entity.key, label: entity.name }))
+  .sort((a, b) => a.label.localeCompare(b.label)))
+const tagOptions = computed(() => store.tags
+  .map(tag => ({ value: tag.name, label: tag.name, icon: 'fa7-solid:tag', color: tag.color }))
+  .sort((a, b) => a.label.localeCompare(b.label)))
 
 const tagMatchOptions: Array<{ value: TagMatch, label: string }> = [
   { value: 'any', label: 'Any of these tags' },
@@ -137,6 +191,23 @@ function clearFilters() {
 const unsyncedCount = computed(() => appData.pendingSyncCount.value + appData.failedSyncCount.value)
 
 const currency = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' })
+
+function formatDate(date: string) {
+  return new Date(`${date}T00:00:00Z`).toLocaleDateString('en-US', {
+    month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC',
+  })
+}
+
+// What the folded filters say about the report on screen
+const appliedSummary = computed(() => {
+  if (!applied.value) return ''
+  const { range: dates, filters: picked } = applied.value
+  const counts = [[picked.budgets, 'budget'], [picked.payees, 'payee'], [picked.tags, 'tag']] as const
+  const parts = counts
+    .filter(([values]) => values.length)
+    .map(([values, word]) => `${values.length} ${word}${values.length === 1 ? '' : 's'}`)
+  return `${formatDate(dates.from)} – ${formatDate(dates.to)} · ${parts.join(', ') || 'All expenses'}`
+})
 
 function formatDay(date: string) {
   return new Date(`${date}T00:00:00Z`).toLocaleDateString('en-US', {
@@ -170,53 +241,90 @@ function setExpanded(id: string, isExpanded: boolean) {
       </div>
 
       <!-- Dates and filters -->
-      <div class="mt-4 flex flex-col gap-2 rounded-2xl bg-default p-3 shadow-lg shadow-blue-600/10 ring-1 ring-blue-500/20">
-        <div class="grid grid-cols-2 gap-2">
-          <label class="min-w-0">
-            <span class="mb-1 block text-[10px] font-bold uppercase tracking-wide text-muted">From</span>
-            <UInput v-model="range.from" type="date" size="lg" variant="soft" color="neutral" class="w-full" />
-          </label>
-          <label class="min-w-0">
-            <span class="mb-1 block text-[10px] font-bold uppercase tracking-wide text-muted">To</span>
-            <UInput v-model="range.to" type="date" size="lg" variant="soft" color="neutral" class="w-full" />
-          </label>
-        </div>
-        <p v-if="rangeError" class="text-sm text-red-600 dark:text-red-400" role="alert">{{ rangeError }}</p>
+      <div class="mt-4 rounded-2xl bg-default p-3 shadow-lg shadow-blue-600/10 ring-1 ring-blue-500/20">
+        <!-- Once a report is run, this folds the dates and filters away and back -->
+        <button
+          v-if="applied"
+          type="button"
+          class="flex w-full cursor-pointer items-center gap-3 rounded-xl px-1 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+          :aria-expanded="isFiltersOpen"
+          aria-controls="report-filters"
+          @click="isFiltersOpen = !isFiltersOpen"
+        >
+          <UIcon name="heroicons:adjustments-horizontal" class="size-5 shrink-0 text-blue-500" aria-hidden="true" />
+          <span class="min-w-0 flex-1">
+            <span class="block text-sm font-extrabold text-highlighted">Filters</span>
+            <span class="block truncate text-xs font-semibold text-muted">{{ appliedSummary }}</span>
+          </span>
+          <UIcon
+            name="heroicons:chevron-down"
+            class="size-5 shrink-0 text-muted transition-transform motion-reduce:transition-none"
+            :class="{ 'rotate-180': isFiltersOpen }"
+            aria-hidden="true"
+          />
+        </button>
 
-        <ReportsFilterField
-          v-model="filters.budgets"
-          label="Budgets"
-          icon="heroicons:rectangle-stack-solid"
-          all-label="All budgets"
-          :options="budgetOptions"
-          searchable
-        />
-        <ReportsFilterField
-          v-model="filters.payees"
-          label="Payees"
-          icon="heroicons-solid:building-library"
-          all-label="All payees"
-          :options="payeeOptions"
-          searchable
-        />
-        <ReportsFilterField
-          v-model="filters.tags"
-          label="Tags"
-          icon="fa7-solid:tag"
-          all-label="All expenses, tagged or not"
-          :options="tagOptions"
-          searchable
-        />
-        <SegmentedControl
-          v-if="filters.tags.length > 1"
-          label="How tags match"
-          :options="tagMatchOptions"
-          :selected="filters.tagMatch"
-          @select="filters.tagMatch = $event"
-        />
-        <UButton v-if="hasFilters" color="neutral" variant="ghost" size="sm" class="self-end" @click="clearFilters">
-          Clear filters
-        </UButton>
+        <form
+          v-show="!applied || isFiltersOpen"
+          id="report-filters"
+          class="flex flex-col gap-2"
+          :class="{ 'mt-3': applied }"
+          @submit.prevent="run"
+        >
+          <div class="grid grid-cols-2 gap-2">
+            <label class="min-w-0">
+              <span class="mb-1 block text-[10px] font-bold uppercase tracking-wide text-muted">From</span>
+              <UInput v-model="range.from" type="date" size="lg" variant="soft" color="neutral" class="w-full" />
+            </label>
+            <label class="min-w-0">
+              <span class="mb-1 block text-[10px] font-bold uppercase tracking-wide text-muted">To</span>
+              <UInput v-model="range.to" type="date" size="lg" variant="soft" color="neutral" class="w-full" />
+            </label>
+          </div>
+          <p v-if="rangeError" class="text-sm text-red-600 dark:text-red-400" role="alert">{{ rangeError }}</p>
+
+          <ReportsFilterField
+            v-model="filters.budgets"
+            label="Budgets"
+            icon="heroicons:rectangle-stack-solid"
+            all-label="All budgets"
+            :options="budgetOptions"
+            searchable
+          />
+          <ReportsFilterField
+            v-model="filters.payees"
+            label="Payees"
+            icon="heroicons-solid:building-library"
+            all-label="All payees"
+            :options="payeeOptions"
+            searchable
+          />
+          <ReportsFilterField
+            v-model="filters.tags"
+            label="Tags"
+            icon="fa7-solid:tag"
+            all-label="All expenses, tagged or not"
+            :options="tagOptions"
+            searchable
+          />
+          <SegmentedControl
+            v-if="filters.tags.length > 1"
+            label="How tags match"
+            :options="tagMatchOptions"
+            :selected="filters.tagMatch"
+            @select="filters.tagMatch = $event"
+          />
+          <p v-if="choicesFailed" class="text-sm text-red-600 dark:text-red-400" role="alert">
+            Could not load the filter choices.
+            <button type="button" class="cursor-pointer font-bold underline" @click="loadChoices">Try again</button>
+          </p>
+          <UButton v-if="hasFilters" color="neutral" variant="ghost" size="sm" class="self-end" @click="clearFilters">
+            Clear filters
+          </UButton>
+          <UButton type="submit" color="primary" size="xl" block class="rounded-full font-extrabold" :disabled="!canRun">
+            Go
+          </UButton>
+        </form>
       </div>
 
       <UAlert
@@ -234,16 +342,16 @@ function setExpanded(id: string, isExpanded: boolean) {
         </template>
       </UAlert>
 
-      <div v-if="rangeKey && !isLoaded && !loadError && !appData.isOffline.value" class="flex justify-center py-12" role="status" aria-label="Loading report">
+      <div v-if="applied && !isLoaded && !loadError && !appData.isOffline.value" class="flex justify-center py-12" role="status" aria-label="Loading report">
         <UIcon name="heroicons-solid:arrow-path" class="size-8 animate-spin text-blue-500" />
       </div>
 
       <template v-else-if="isLoaded">
         <!-- The total of everything that matches -->
-        <div class="shimmer-card shimmer-orange mt-3 rounded-2xl p-4 text-center text-orange-950 shadow-lg shadow-orange-500/25 dark:text-white" aria-live="polite">
-          <p class="text-sm font-bold text-orange-950/85 dark:text-white/85">Total expenses</p>
+        <div class="mt-3 rounded-2xl border-2 border-orange-500 bg-default p-4 text-center text-orange-600 shadow-lg shadow-orange-500/20 dark:text-orange-400" aria-live="polite">
+          <p class="text-sm font-bold">Total expenses</p>
           <p class="text-4xl font-extrabold leading-tight tracking-tight tabular-nums">{{ currency.format(total) }}</p>
-          <p class="text-sm font-semibold text-orange-950/85 dark:text-white/85">{{ matches.length }} {{ matches.length === 1 ? 'expense' : 'expenses' }}</p>
+          <p class="text-sm font-semibold">{{ matches.length }} {{ matches.length === 1 ? 'expense' : 'expenses' }}</p>
         </div>
         <p v-if="unsyncedCount" class="mt-2 text-center text-xs text-amber-600 dark:text-amber-400">
           Some changes have not synced yet, so this report may not include them.
