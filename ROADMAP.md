@@ -18,7 +18,7 @@ Planned features in priority order, highest first. Started 2026-11-18. This is a
 | 8 | Linked bank accounts | Not started | Accounts |
 | 9 | Language model integration for dynamic reports | Not started | `/api/bootstrap` data |
 | 10 | Settings page (manage entities and tags) | Settings, accounts move and entity rename and merge built, device check pending; tag management built (item 2), device check pending | Entities on budget hits, tags (item 2) |
-| 11 | Custom reports | First version built (filters, total and expense list); device check pending | Tags (item 2), settings (item 10) |
+| 11 | Custom reports (shown in the app as Cash-flow summary) | First version built (filters, total and expense list); device check pending | Tags (item 2), settings (item 10) |
 | 12 | Receipt scanning (extract details from a photo) | Scope agreed (extract only, line items in notes), not started | Expense create flow, item 9 (language model plumbing) |
 
 Status values: Not started, In progress, Shipped, Dropped.
@@ -290,7 +290,7 @@ This work is independent of the other features and can be done at any time. It a
 
 ## 11. Custom reports
 
-**Decided:** this replaces the Tags tab on the Budgets page that item 2 used to describe. A blue card on the Cashflow page opens a Custom reports page (decided 2026-11-30, replacing a button on the Home page). The user picks a date range, then filters the matching expenses by budget, tag and entity (payer or payee), to answer precise questions about their spending. Example: how much was spent on gas and groceries (budgets) over the last two weeks, counting only expenses tagged with a recent road trip (tag).
+**Decided:** this replaces the Tags tab on the Budgets page that item 2 used to describe. A gold card on the Cashflow page opens the report page (decided 2026-11-30, replacing a button on the Home page). In the app the feature is named Cash-flow summary (decided 2026-11-30). The user picks a date range, then filters the matching expenses by budget, tag and entity (payer or payee), to answer precise questions about their spending. Example: how much was spent on gas and groceries (budgets) over the last two weeks, counting only expenses tagged with a recent road trip (tag).
 
 **Today:** the first version is built at `/cashflow/reports`: a date range (starting on the selected month), filters for budgets, payees and tags, the total, and the matching expense cards, which can be edited and deleted there. The server returns every expense in the range and the other filters are applied in the browser. The breakdown by budget and by payee is not built. "No budget" can be chosen as a budget; there is no "no tag" filter. Tags match any of those chosen by default, with an "all" option.
 

@@ -103,13 +103,26 @@ test('the report route checks the dates and reads only the household\'s expenses
   assert.equal((helper.match(/\.eq\('household_id', householdId\)/g) ?? []).length, 3)
 })
 
-test('cash flow links to the report from a blue card below the calendar', async () => {
+test('cash flow links to the report from a gold card below the calendar', async () => {
   const page = await read('app/pages/cashflow/index.vue')
   const link = await read('app/components/cashflow/ReportsLink.vue')
 
   assert.match(page, /<CashflowDailySpendingCalendar[\s\S]*<CashflowReportsLink \/>/)
   assert.match(link, /to="\/cashflow\/reports"/)
-  assert.match(link, /from-blue-500/)
+  // A gold outline around the theme's background, which follows light or dark mode.
+  assert.match(link, /shimmer-card shimmer-gold [^"]*\bbg-default\b/)
+  assert.match(link, />Cash-flow summary</)
+  assert.match(link, /View your cash-flow for any date range and choose how to filter your report\./)
+  // The sack is the card's icon, and shows again, large and faint, behind the text.
+  assert.equal((link.match(/name="fa7-solid:sack-dollar"/g) ?? []).length, 2)
+})
+
+test('the gold link and the orange total share a style whose shimmer stops for reduced motion', async () => {
+  const css = await read('app/assets/css/main.css')
+
+  for (const colour of ['gold', 'orange']) assert.match(css, new RegExp(`@utility shimmer-${colour} \\{[^}]*--shimmer-edge`))
+  assert.match(css, /@utility shimmer-card \{[\s\S]*border: 2px solid[\s\S]*animation: card-shimmer[\s\S]*prefers-reduced-motion: reduce[\s\S]*animation: none/)
+  assert.match(await read('app/pages/cashflow/reports.vue'), /class="shimmer-card shimmer-orange [^"]*"[^>]*>\s*<p[^>]*>Total expenses/)
 })
 
 test('the report starts on the selected month and shows a total above expense cards', async () => {

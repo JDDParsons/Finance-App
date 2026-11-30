@@ -14,7 +14,7 @@ import {
   type TagMatch,
 } from '../../../utils/expenseReport'
 
-useHead({ title: 'Custom reports | Budgify' })
+useHead({ title: 'Cash-flow summary | Budgify' })
 
 // How many cards are drawn at first, and added by "Show more". The total always counts them all.
 const PAGE_SIZE = 50
@@ -165,7 +165,7 @@ function setExpanded(id: string, isExpanded: boolean) {
           class="shrink-0 rounded-full"
           aria-label="Back to cash flow"
         />
-        <h1 class="min-w-0 flex-1 truncate text-2xl font-extrabold leading-tight tracking-tight text-highlighted">Custom reports</h1>
+        <h1 class="min-w-0 flex-1 truncate text-2xl font-extrabold leading-tight tracking-tight text-highlighted">Cash-flow summary</h1>
         <ProfileAvatar />
       </div>
 
@@ -226,7 +226,7 @@ function setExpanded(id: string, isExpanded: boolean) {
         variant="soft"
         :description="isLoaded
           ? 'You are offline. This report may be out of date.'
-          : 'Custom reports need a connection. Reconnect to run this report.'"
+          : 'The cash-flow summary needs a connection. Reconnect to run this report.'"
       />
       <UAlert v-if="loadError" class="mt-3" color="error" variant="soft" :description="loadError">
         <template #actions>
@@ -240,10 +240,10 @@ function setExpanded(id: string, isExpanded: boolean) {
 
       <template v-else-if="isLoaded">
         <!-- The total of everything that matches -->
-        <div class="mt-3 rounded-2xl bg-linear-to-br from-blue-500 to-indigo-700 p-4 text-center text-white shadow-lg shadow-blue-600/25" aria-live="polite">
-          <p class="text-sm font-bold text-white/85">Total expenses</p>
+        <div class="shimmer-card shimmer-orange mt-3 rounded-2xl p-4 text-center text-orange-950 shadow-lg shadow-orange-500/25 dark:text-white" aria-live="polite">
+          <p class="text-sm font-bold text-orange-950/85 dark:text-white/85">Total expenses</p>
           <p class="text-4xl font-extrabold leading-tight tracking-tight tabular-nums">{{ currency.format(total) }}</p>
-          <p class="text-sm font-semibold text-white/85">{{ matches.length }} {{ matches.length === 1 ? 'expense' : 'expenses' }}</p>
+          <p class="text-sm font-semibold text-orange-950/85 dark:text-white/85">{{ matches.length }} {{ matches.length === 1 ? 'expense' : 'expenses' }}</p>
         </div>
         <p v-if="unsyncedCount" class="mt-2 text-center text-xs text-amber-600 dark:text-amber-400">
           Some changes have not synced yet, so this report may not include them.

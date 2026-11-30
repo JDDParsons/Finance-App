@@ -85,6 +85,65 @@ html:not(.app-loaded) body {
    - top-safe-4: use instead of top-4 on position:fixed elements near the top
    - pt-safe:    use instead of inline padding-top on panels/modals that start flush at the top
    - pb-safe:    use instead of inline padding-bottom for bottom-fixed bars and nav */
+/* A card with a solid outline and a faint band of light that now and then crosses
+   slowly, behind what is on the card. Give it one of the colours below as well:
+   they set the outline, the band, and a see-through gradient fill if it has one. */
+@utility shimmer-card {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border: 2px solid var(--shimmer-edge);
+  background-image: linear-gradient(135deg, var(--shimmer-from), var(--shimmer-via) 55%, var(--shimmer-to));
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background-image: linear-gradient(110deg, transparent 30%, var(--shimmer-shine) 50%, transparent 70%);
+    /* Off the card at rest, so nothing shows without the animation */
+    transform: translateX(-100%);
+    animation: card-shimmer 8s ease-in-out infinite;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    &::after {
+      animation: none;
+    }
+  }
+}
+
+/* One slow pass, then a pause before the next */
+@keyframes card-shimmer {
+  0% {
+    transform: translateX(-100%);
+  }
+  60%,
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+/* No fill of its own, so the card's background follows light or dark mode. The
+   band is gold, as a white one would not show on white. */
+@utility shimmer-gold {
+  --shimmer-edge: var(--color-yellow-400);
+  --shimmer-from: transparent;
+  --shimmer-via: transparent;
+  --shimmer-to: transparent;
+  --shimmer-shine: rgb(250 204 21 / 0.2);
+}
+
+/* Expenses: the amber to orange of the Home page's expenses */
+@utility shimmer-orange {
+  --shimmer-edge: var(--color-orange-500);
+  --shimmer-from: rgb(251 191 36 / 0.6);
+  --shimmer-via: rgb(249 115 22 / 0.48);
+  --shimmer-to: rgb(234 88 12 / 0.65);
+  --shimmer-shine: rgb(254 252 232 / 0.22);
+}
+
 @utility top-safe-4 {
   top: calc(env(safe-area-inset-top, 0px) + 1rem);
 }
