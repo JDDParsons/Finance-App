@@ -67,8 +67,7 @@ watch(
 
       <div data-month-content class="mt-4 mb-2 lg:hidden">
         <SegmentedControl class="mb-3" label="Budget type" :options="typeOptions" :selected="selectedType" @select="selectType" />
-        <BudgetsAllocationGaugeBar v-if="selectedType === 'Expense'" />
-        <GlowCard v-else title="Income progress" :subtitle="incomeSubtitle">
+        <GlowCard v-if="selectedType === 'Income'" title="Income progress" :subtitle="incomeSubtitle">
           <dl class="mt-3 grid grid-cols-2 gap-2">
             <StatTile label="Planned">{{ formatCurrency(plannedIncome) }}</StatTile>
             <StatTile label="Received" tone="text-green-600 dark:text-green-400">{{ formatCurrency(receivedIncome) }}</StatTile>

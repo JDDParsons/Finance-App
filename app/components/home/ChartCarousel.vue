@@ -31,7 +31,7 @@ function show(index: number) {
          the gap is wider than the side padding, so the next card stays out of sight. -->
     <div
       ref="track"
-      class="-mx-4 -my-3 flex snap-x snap-mandatory gap-5 overflow-x-auto overscroll-x-contain px-4 py-3 [scrollbar-width:none] sm:-mx-6 sm:gap-7 sm:px-6 lg:m-0 lg:grid lg:grid-cols-2 lg:gap-3 lg:overflow-visible lg:p-0 [&::-webkit-scrollbar]:hidden [&>*]:w-full [&>*]:shrink-0 [&>*]:snap-center [&>*]:snap-always"
+      class="-mx-4 -my-3 flex snap-x snap-mandatory gap-5 overflow-x-auto overscroll-x-contain px-4 py-3 [scrollbar-width:none] sm:-mx-6 sm:gap-7 sm:px-6 lg:m-0 lg:grid lg:grid-cols-2 xl:grid-cols-3 lg:gap-3 lg:overflow-visible lg:p-0 [&::-webkit-scrollbar]:hidden [&>*]:w-full [&>*]:shrink-0 [&>*]:snap-center [&>*]:snap-always"
       @scroll.passive="onScroll"
     >
       <slot />
