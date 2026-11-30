@@ -320,7 +320,7 @@ const chartFigures = computed(() => [
                     :loading="store.loading"
                 />
 
-                <HomeChartCarousel class="col-span-2" :labels="['Expenses and income', 'Cumulative expenses']">
+                <HomeChartCarousel class="col-span-2" :labels="['Expenses and income', 'Cumulative expenses', 'Budget allocation']">
                     <GlowCard
                         title="Expenses and income"
                         :subtitle="statusMessage.subtitle"
@@ -354,6 +354,8 @@ const chartFigures = computed(() => [
                     >
                         <CumulativeSpendingChart class="mt-3" />
                     </GlowCard>
+
+                    <HomeBudgetAllocationCard />
                 </HomeChartCarousel>
 
                 <DailySpendingFigure
