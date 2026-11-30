@@ -5,6 +5,7 @@ const props = defineProps<{
   income: number
   expenses: number
   monthName: string
+  firstName?: string | null
   loading?: boolean
 }>()
 
@@ -23,6 +24,9 @@ const remaining = computed(() => describeRemaining(props))
     <div class="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(circle_at_85%_5%,rgb(255_255_255/0.18),transparent_55%)]" />
     <!-- Small enough to stay out from behind the white text, which it would hide -->
     <HomeMoneyTree class="pointer-events-none absolute bottom-0 right-2 -z-10 h-28 text-white max-[359px]:h-20" />
+
+    <!-- Above the tree, so it can use the full width -->
+    <HomeGreeting class="mb-3" :first-name="firstName" />
 
     <!-- Kept clear of the tree on the right -->
     <div class="flex min-h-24 flex-col justify-center pr-28">

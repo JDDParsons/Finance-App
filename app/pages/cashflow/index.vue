@@ -19,10 +19,8 @@ watch(() => store.selectedMonth, () => { isDayOpen.value = false })
 
 <template>
   <div>
-    <AppHeader title="Cashflow" />
-
     <UContainer class="max-w-none lg:px-0">
-      <div class="pt-3 lg:px-4 lg:pb-3">
+      <div class="pt-page-top lg:px-4 lg:pb-3">
         <MonthSelector />
       </div>
 

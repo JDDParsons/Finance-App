@@ -60,10 +60,8 @@ watch(
 
 <template>
   <div class="min-h-screen">
-    <AppHeader title="Budgets" />
-
     <UContainer class="max-w-none lg:px-0">
-      <div class="pt-3 lg:px-4">
+      <div class="pt-page-top lg:px-4">
         <MonthSelector />
       </div>
 

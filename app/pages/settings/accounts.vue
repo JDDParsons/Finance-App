@@ -175,11 +175,10 @@ function goBack() {
 
 <template>
   <div>
-    <AppHeader title="Accounts" />
-
-    <UContainer class="py-6">
+    <UContainer class="pt-page-top pb-6">
     <div class="mb-4 flex items-center justify-between">
       <UButton icon="heroicons-solid:arrow-left" color="neutral" variant="ghost" aria-label="Go back" @click="goBack" />
+      <ProfileAvatar />
     </div>
 
     <!-- Accounts subheading + action -->

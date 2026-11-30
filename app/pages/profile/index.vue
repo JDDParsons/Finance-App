@@ -39,14 +39,13 @@ function goBack() {
 
 <template>
   <div>
-    <AppHeader title="Profile" />
-
-    <UContainer class="py-6">
+    <UContainer class="pt-page-top pb-6">
       <div class="mb-4 flex items-center justify-between">
         <UButton icon="heroicons-solid:arrow-left" color="neutral" variant="ghost" aria-label="Go back" @click="goBack" />
         <div class="flex items-center gap-2">
           <UButton to="/settings" color="neutral" variant="ghost" size="sm" icon="heroicons-solid:cog-6-tooth" aria-label="Settings" />
           <UButton color="neutral" variant="ghost" size="sm" icon="heroicons-solid:arrow-right-on-rectangle" aria-label="Sign out" @click="handleSignOut" />
+          <ProfileAvatar />
         </div>
       </div>
 

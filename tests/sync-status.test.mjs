@@ -43,17 +43,13 @@ test('fetching fresh data shows as syncing', () => {
   assert.equal(getSyncStatus({ ...idle, isOffline: true, refreshing: true }).state, 'offline')
 })
 
-test('a sync in progress pulses the dot at the bottom left of the avatar, without a banner', async () => {
-  const header = await readFile(new URL('../app/components/AppHeader.vue', import.meta.url), 'utf8')
+test('a sync in progress pulses the dot at the bottom left of the avatar', async () => {
+  const avatar = await readFile(new URL('../app/components/ProfileAvatar.vue', import.meta.url), 'utf8')
   const composable = await readFile(new URL('../app/composables/useSyncStatus.ts', import.meta.url), 'utf8')
-  const app = await readFile(new URL('../app/app.vue', import.meta.url), 'utf8')
 
-  assert.match(header, /position="bottom-left"/)
-  assert.match(header, /after:animate-ping/)
+  assert.match(avatar, /position="bottom-left"/)
+  assert.match(avatar, /after:animate-ping/)
   assert.match(composable, /refreshing: appData\.refreshing\.value/)
-  const notice = app.match(/const syncNotice = computed\(\(\) => \{[\s\S]*?\n\}\)/)?.[0] ?? ''
-  assert.ok(notice.length > 0)
-  assert.doesNotMatch(notice, /appData\.syncing|appData\.refreshing|Updating|Syncing/)
 })
 
 test('changes waiting while online are blue but do not spin', () => {
@@ -92,12 +88,11 @@ test('every status icon is bundled so it renders offline', async () => {
   assert.match(config, /'fa7-solid',/)
 })
 
-test('the banner sits below the header, not at the top edge', async () => {
+test('the avatar dot is the only sync notice outside the profile page', async () => {
   const app = await readFile(new URL('../app/app.vue', import.meta.url), 'utf8')
-  const css = await readFile(new URL('../app/assets/css/main.css', import.meta.url), 'utf8')
-  const banner = app.match(/<div\s+v-if="isAuthenticated && syncNotice[\s\S]*?role="status"/)?.[0] ?? ''
-  assert.ok(banner.length > 0)
-  assert.match(banner, /top-below-header/)
-  assert.doesNotMatch(banner, /top-safe/)
-  assert.match(css, /@utility top-below-header/)
+  const profile = await readFile(new URL('../app/pages/profile/index.vue', import.meta.url), 'utf8')
+
+  assert.doesNotMatch(app, /syncNotice|data-sync-notice/)
+  // Failed changes can still be dealt with.
+  assert.match(profile, /appData\.retryFailed\(\)[\s\S]*discardFailedChanges/)
 })

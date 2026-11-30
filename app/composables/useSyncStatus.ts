@@ -1,7 +1,7 @@
 import { getSyncStatus } from '../../utils/syncStatus'
 import { useAppData } from '~/composables/useAppData'
 
-/** The app's sync status, shared by the header chip, the profile page and the banner. */
+/** The app's sync status, shared by the avatar chip and the profile page. */
 export function useSyncStatus() {
   const appData = useAppData()
 

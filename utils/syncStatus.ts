@@ -11,7 +11,7 @@ export interface SyncStatusInput {
 
 export interface SyncStatus {
   state: SyncState
-  /** Nuxt UI color name for the header chip. */
+  /** Nuxt UI color name for the avatar chip. */
   color: 'neutral' | 'info' | 'success' | 'warning'
   /** Icon shown on the profile page. Keep these literal so the offline icon bundle includes them. */
   icon: string
@@ -26,10 +26,10 @@ function changes(count: number) {
 }
 
 /**
- * One status for the whole app, so the header chip, the profile page and the
- * banner cannot disagree. Offline wins (nothing can sync), then a running sync,
+ * One status for the whole app, so the avatar chip and the profile page
+ * cannot disagree. Offline wins (nothing can sync), then a running sync,
  * then failed changes (which need the user), then changes still waiting.
- * Fetching fresh data counts as a running sync: the header dot is its only sign.
+ * Fetching fresh data counts as a running sync: the avatar's dot is its only sign.
  */
 export function getSyncStatus({ isOffline, syncing, refreshing = false, pendingCount, failedCount }: SyncStatusInput): SyncStatus {
   if (isOffline) {

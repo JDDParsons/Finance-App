@@ -122,9 +122,7 @@ function formatCurrency(value: number | string | null | undefined) {
       :label="loadingLabel"
     />
 
-    <AppHeader :title="`Add ${budgetType === 'Income' ? 'Income ' : ''}Budget`" />
-
-    <UContainer class="max-w-none pt-3 pb-28 lg:pb-8">
+    <UContainer class="max-w-none pt-page-top pb-28 lg:pb-8">
       <div class="mb-4">
         <MonthSelector />
       </div>

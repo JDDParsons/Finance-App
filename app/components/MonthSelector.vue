@@ -67,17 +67,22 @@ async function select(target: Month | null) {
 </script>
 
 <template>
-  <!-- data-month-picker lets the sync notice make room for itself (see main.css) -->
-  <div data-month-picker class="w-full">
-    <!-- The month heads the page -->
-    <h2
-      ref="heading"
-      class="text-3xl font-extrabold leading-tight tracking-tight text-highlighted"
-      :class="{ 'motion-safe:animate-pulse': pending }"
-      aria-live="polite"
-    >
-      {{ monthPickerLabel(shown, now) }}
-    </h2>
+  <div class="w-full">
+    <!-- The month heads the page, in a row with the profile avatar -->
+    <div class="flex items-center justify-between gap-3">
+      <!-- The month slides, and its parent is clipped meanwhile, so it has one of its own -->
+      <div class="min-w-0 flex-1">
+        <h2
+          ref="heading"
+          class="text-3xl font-extrabold leading-tight tracking-tight text-highlighted"
+          :class="{ 'motion-safe:animate-pulse': pending }"
+          aria-live="polite"
+        >
+          {{ monthPickerLabel(shown, now) }}
+        </h2>
+      </div>
+      <ProfileAvatar />
+    </div>
 
     <div class="mt-2 flex items-center justify-between gap-1">
       <UButton

@@ -28,7 +28,7 @@ export function slideInMonth(elements: Iterable<Element>, direction: -1 | 0 | 1)
   for (const element of elements) {
     // While the element sits off to the side, the page must not scroll that way.
     // Only its parent is clipped: changing overflow on the page itself also
-    // changes how the body scrolls, which the pinned header depends on.
+    // changes how the body scrolls.
     const box = element.parentElement
     if (box) {
       running.set(box, (running.get(box) ?? 0) + 1)
