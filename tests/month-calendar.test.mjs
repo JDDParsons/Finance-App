@@ -69,18 +69,22 @@ test('shows income days, as planned only while they are still ahead', () => {
   assert.equal(days(cells).filter(cell => cell.income).length, 3)
 })
 
-test('on mobile and tablet the calendar sits between the two charts', async () => {
-  const homePage = await readFile(new URL('../app/pages/home.vue', import.meta.url), 'utf8')
+test('the calendar is on the cash flow page, for expenses and income, and not on Home', async () => {
+  const read = path => readFile(new URL(`../${path}`, import.meta.url), 'utf8')
+  const cashflowPage = await read('app/pages/cashflow/index.vue')
 
-  assert.match(homePage, /import DailySpendingCalendar from '~\/components\/home\/DailySpendingCalendar\.vue'/)
-  assert.match(homePage, /<HomeRemainingCard[\s\S]*Expenses and income[\s\S]*<DailySpendingCalendar[\s\S]*Cumulative trends[\s\S]*<DailySpendingFigure/)
-  assert.match(homePage, /<DailySpendingCalendar[^>]*:hits="store\.budgetHits"\s+:income="store\.income"\s+:budgets="store\.budgets"/)
+  assert.match(cashflowPage, /<CashflowDailySpendingCalendar\s+v-if="transactionView\.selectedType !== 'transfer'"/)
+  assert.match(cashflowPage, /:hits="store\.budgetHits"\s+:income="store\.income"\s+:budgets="store\.budgets"/)
+  assert.doesNotMatch(await read('app/pages/home.vue'), /DailySpendingCalendar/)
+  for (const list of ['AllExpenses', 'AllIncome']) {
+    assert.doesNotMatch(await read(`app/components/cashflow/${list}.vue`), /Calendar|SevenDay/, list)
+  }
 })
 
 test('the calendar borders today, marks income and no longer colours days by spending', async () => {
-  const calendar = await readFile(new URL('../app/components/home/DailySpendingCalendar.vue', import.meta.url), 'utf8')
+  const calendar = await readFile(new URL('../app/components/cashflow/DailySpendingCalendar.vue', import.meta.url), 'utf8')
 
-  assert.match(calendar, /<GlowCard title="Daily activity"[^>]*lg:hidden/)
+  assert.match(calendar, /<GlowCard title="Daily activity"/)
   assert.match(calendar, /cell\.isToday\s+\? 'border-green-500/)
   assert.match(calendar, /v-if="cell\.income"/)
   assert.match(calendar, /cell\.income\.isPlanned/)

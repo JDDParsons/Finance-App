@@ -1,9 +1,11 @@
 <script setup lang="ts">
+import { useFinanceStore } from '~/stores/finance'
 import { useTransactionViewStore } from '~/stores/transactionView'
 
 useHead({ title: 'Cash Flow | Budgify' })
 
 const transactionView = useTransactionViewStore()
+const store = useFinanceStore()
 
 const typeOptions = [
   { value: 'expense' as const, label: 'Expenses' },
@@ -26,6 +28,16 @@ const typeOptions = [
       <div class="mt-4 mb-2">
         <SegmentedControl class="mb-3" label="Transaction type" :options="typeOptions" :selected="transactionView.selectedType" @select="transactionView.selectType" />
       </div>
+
+      <!-- One calendar for both tabs, so it stays put when switching between them -->
+      <CashflowDailySpendingCalendar
+        v-if="transactionView.selectedType !== 'transfer'"
+        :year="store.selectedMonth.year"
+        :month="store.selectedMonth.month"
+        :hits="store.budgetHits"
+        :income="store.income"
+        :budgets="store.budgets"
+      />
 
       <CashflowAllExpenses v-if="transactionView.selectedType === 'expense'" />
       <CashflowAllIncome v-else-if="transactionView.selectedType === 'income'" />

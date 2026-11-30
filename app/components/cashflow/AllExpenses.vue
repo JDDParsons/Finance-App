@@ -89,12 +89,6 @@ const dailyExpenseSections = computed(() => {
     })
 })
 
-const now = new Date()
-const isCurrentMonth = computed(() =>
-  store.selectedMonth.year === now.getFullYear() &&
-  store.selectedMonth.month === now.getMonth() + 1
-)
-
 // Tapping a card expands it in place so its fields can be edited. One card at a time.
 const expandedId = ref<string | null>(null)
 
@@ -118,7 +112,6 @@ function setExpanded(id: string, open: boolean) {
     </div>
 
     <div v-else class="flex flex-col gap-3">
-      <CashflowSevenDayExpenses v-if="isCurrentMonth" :expenses="expenses" />
       <div class="flex flex-col gap-4">
         <section v-for="section in dailyExpenseSections" :key="section.key" class="flex flex-col gap-2">
           <div>

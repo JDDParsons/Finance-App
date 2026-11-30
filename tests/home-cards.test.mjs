@@ -39,7 +39,7 @@ test('the first color stands in until the chart is laid out', () => {
 
 test('the calendar and both phone-width charts share one card', async () => {
   const card = await read('app/components/GlowCard.vue')
-  const calendar = await read('app/components/home/DailySpendingCalendar.vue')
+  const calendar = await read('app/components/cashflow/DailySpendingCalendar.vue')
   const homePage = await read('app/pages/home.vue')
 
   assert.match(card, /rounded-2xl bg-default[^"]*shadow-lg[^"]*ring-green-500\/20/)
