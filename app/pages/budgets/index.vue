@@ -1,8 +1,6 @@
 <script setup lang="ts">
 import { useFinanceStore } from '~/stores/finance'
 import { useTransactionViewStore } from '~/stores/transactionView'
-import { useSelectedMonthTitle } from '~/composables/useSelectedMonthTitle'
-import { describeAllocation, describeIncomeTarget } from '../../../utils/pageHeroes'
 
 useHead({ title: 'Budgets | Budgify' })
 
@@ -21,13 +19,13 @@ const displayBudgets = computed(() =>
 const desktopBudgets = computed(() => [...store.budgets, ...store.incomeBudgets])
 const plannedIncome = computed(() => store.incomeBudgets.reduce((sum, b) => sum + (Number(b.currentPeriod?.amount) || 0), 0))
 const receivedIncome = computed(() => store.income.reduce((sum, row) => sum + (Number(row.amount) || 0), 0))
-const totalAllocated = computed(() => store.budgets.reduce((sum, b) => sum + (Number(b.currentPeriod?.amount) || 0), 0))
 const formatCurrency = (value: number) => value.toLocaleString('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0, minimumFractionDigits: 0 })
 
-const { monthTitle } = useSelectedMonthTitle()
-const hero = computed(() => selectedType.value === 'Income'
-  ? describeIncomeTarget({ planned: plannedIncome.value, received: receivedIncome.value, monthName: monthTitle.value })
-  : describeAllocation({ income: plannedIncome.value, allocated: totalAllocated.value, monthName: monthTitle.value }))
+const incomeSubtitle = computed(() => {
+  if (loading.value) return undefined
+  const above = receivedIncome.value > plannedIncome.value
+  return `${formatCurrency(Math.abs(plannedIncome.value - receivedIncome.value))} ${above ? 'above target' : 'still expected'}`
+})
 
 const typeOptions = [
   { value: 'Expense' as const, label: 'Expenses' },
@@ -71,11 +69,8 @@ watch(
 
       <div data-month-content class="mt-4 mb-2 lg:hidden">
         <SegmentedControl class="mb-3" label="Budget type" :options="typeOptions" :selected="selectedType" @select="selectType" />
-        <HeroCard class="mb-3" :label="hero.label" :caption="hero.caption" :warning="hero.warning" :loading="loading">
-          <HomeCountUpAmount :amount="hero.amount" />
-        </HeroCard>
         <BudgetsAllocationGaugeBar v-if="selectedType === 'Expense'" />
-        <GlowCard v-else title="Income progress">
+        <GlowCard v-else title="Income progress" :subtitle="incomeSubtitle">
           <dl class="mt-3 grid grid-cols-2 gap-2">
             <StatTile label="Planned">{{ formatCurrency(plannedIncome) }}</StatTile>
             <StatTile label="Received" tone="text-green-600 dark:text-green-400">{{ formatCurrency(receivedIncome) }}</StatTile>

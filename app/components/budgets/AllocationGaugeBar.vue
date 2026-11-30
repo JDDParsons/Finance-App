@@ -19,11 +19,13 @@ const pctOfIncome = computed(() => {
   return Math.round((totalAllocated.value / totalBudgetedIncome.value) * 100)
 })
 
+// What is left to budget, or how far over the budgets are
 const subtitle = computed(() => {
   if (store.loading) return undefined
-  return pctOfIncome.value === null
-    ? 'No budgeted income yet'
-    : `${pctOfIncome.value}% of budgeted income`
+  if (pctOfIncome.value === null) return 'No budgeted income yet'
+  const left = totalBudgetedIncome.value - totalAllocated.value
+  const summary = left < 0 ? `Over budget by ${formatUSD(-left)}` : `${formatUSD(left)} left to budget`
+  return `${summary} · ${pctOfIncome.value}% allocated`
 })
 
 const isOver = computed(() => totalAllocated.value > totalBudgetedIncome.value)

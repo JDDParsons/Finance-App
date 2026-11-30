@@ -3,7 +3,6 @@ import { useFinanceStore } from '~/stores/finance'
 import { useSavingsStore } from '~/stores/savings'
 import { useSavingsTrend } from '~/composables/useSavingsTrend'
 import { chartGradient } from '../../../utils/chartGradient'
-import { describeSavings } from '../../../utils/pageHeroes'
 
 useHead({ title: 'Savings | Budgify' })
 import { Bar } from 'vue-chartjs'
@@ -201,8 +200,8 @@ const unallocatedIncome = computed(() => totalIncome.value - totalBudgeted.value
 
 const isSlideoverOpen = ref(false)
 
-// Net savings over the chart's visible range, for the card that heads the page
-const savingsHero = computed(() => {
+// Net savings note for the chart's visible range (excludes current pending month)
+const chartSummaryNote = computed(() => {
   const allMonths = chartMonths.value.filter((m: any) => m.hasData)
   if (allMonths.length === 0) return null
   const total = allMonths.reduce((s: number, m: any) => s + m.savings, 0)
@@ -212,12 +211,19 @@ const savingsHero = computed(() => {
   const since = oldest.year === currentYear
     ? MONTH_NAMES[oldest.month - 1]
     : `${MONTH_NAMES[oldest.month - 1]} ${oldest.year}`
+  const amt = '$' + Math.abs(total).toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 0 })
+  const positive = total >= 0
 
-  return describeSavings({
-    total,
-    since,
-    through: isCurrentRealMonth.value ? currentMonthName.value : null,
-  })
+  if (isCurrentRealMonth.value) {
+    const currentFull = MONTH_NAMES[financeStore.selectedMonth.month - 1]
+    return positive
+      ? { prefix: `Based on your budgets, you could save around `, amount: amt, suffix: ` from ${since} through end of ${currentFull}`, positive }
+      : { prefix: `You're on track to overspend `, amount: amt, suffix: ` since ${since} through end of ${currentFull}`, positive }
+  }
+
+  return positive
+    ? { prefix: "You saved ", amount: amt, suffix: ` from ${since}`, positive }
+    : { prefix: "You overspent ", amount: amt, suffix: ` from ${since}`, positive }
 })
 
 const { savingsTrend } = useSavingsTrend(chartMonths)
@@ -249,16 +255,6 @@ const compoundProjection = computed(() => {
 
     <div data-month-content class="flex flex-col gap-3 pb-28 pt-4 lg:pb-6">
 
-      <HeroCard
-        v-if="savingsHero"
-        :label="savingsHero.label"
-        :caption="savingsHero.caption"
-        :warning="savingsHero.warning"
-        :loading="savingsStore.loading"
-      >
-        <HomeCountUpAmount :amount="savingsHero.amount" />
-      </HeroCard>
-
       <GlowCard title="Savings trend">
         <!-- Savings trend summary -->
         <p
@@ -273,6 +269,10 @@ const compoundProjection = computed(() => {
         </div>
 
         <SegmentedControl class="mx-auto mt-3 max-w-56" label="Months shown" :options="spanOptions" :selected="chartSpan" @select="chartSpan = $event" />
+
+        <p v-if="chartSummaryNote" class="mt-3 text-center text-sm text-muted">
+          {{ chartSummaryNote.prefix }}<span :class="chartSummaryNote.positive ? 'text-green-600 dark:text-green-400' : 'text-amber-500 dark:text-amber-400'" class="font-bold">{{ chartSummaryNote.amount }}</span>{{ chartSummaryNote.suffix }}.
+        </p>
 
         <UButton
           color="neutral"
