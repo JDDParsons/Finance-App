@@ -100,10 +100,10 @@ test('there is a way back from any month but the current one', () => {
   assert.deepEqual(currentMonthTarget({ year: 2025, month: 11 }, now), current)
 })
 
-test('the way back is a blue button between previous and next, with no warning', async () => {
+test('the way back is a white button between previous and next, with no warning', async () => {
   const picker = await read('app/components/MonthSelector.vue')
 
-  assert.match(picker, /color="info"[\s\S]*?:disabled="!current"\s+@click="select\(current\)"\s*>\s*Current month/)
+  assert.match(picker, /bg-white[\s\S]*?:disabled="!current"\s+@click="select\(current\)"\s*>\s*Current month/)
   assert.doesNotMatch(picker, /yellow|exclamation-triangle/)
   for (const page of ['home', 'budgets/index', 'budgets/[id]', 'budgets/create', 'cashflow/index', 'savings/index']) {
     assert.doesNotMatch(await read(`app/pages/${page}.vue`), /OtherMonthBanner/, page)

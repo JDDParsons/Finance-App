@@ -2,6 +2,8 @@
 import { useFinanceStore } from '~/stores/finance'
 import { adjacentMonth, monthPickerLabel, currentMonthTarget, type Month } from '../../utils/monthNavigation'
 import { monthSlideDirection, slideInMonth } from '../../utils/monthSlide'
+import { plantArt } from '../../utils/monthArt'
+import { monthTheme } from '../../utils/monthTheme'
 
 const store = useFinanceStore()
 const appData = useAppData()
@@ -30,6 +32,12 @@ onUnmounted(() => {
 const previous = computed(() => adjacentMonth(store.availableMonths, shown.value, -1, now.value))
 const next = computed(() => adjacentMonth(store.availableMonths, shown.value, 1, now.value))
 const current = computed(() => currentMonthTarget(shown.value, now.value))
+
+// The panel's colour and plant follow the month shown
+const theme = computed(() => monthTheme(shown.value.month))
+const art = computed(() => plantArt(theme.value.plant))
+// Soft white buttons that read on any month's colour
+const pillClass = 'bg-white/15 text-white hover:bg-white/25 disabled:opacity-40'
 
 // The name slides in as soon as it changes. The page below follows when the new
 // month's data arrives, which can be later. Watching a number means a refresh of
@@ -67,14 +75,31 @@ async function select(target: Month | null) {
 </script>
 
 <template>
-  <div class="w-full">
+  <div
+    class="relative isolate w-full overflow-hidden rounded-3xl p-3.5 text-white shadow-lg"
+    :data-month-theme="theme.plant"
+  >
+    <!-- Each month fades in its own colour, with its plant in the corner -->
+    <div
+      :key="shown.month"
+      class="month-theme-fade pointer-events-none absolute inset-0 -z-10"
+      :style="{ background: `linear-gradient(135deg, ${theme.from}, ${theme.to})` }"
+      aria-hidden="true"
+    >
+      <svg
+        class="absolute bottom-[-12%] right-0 h-[112%] w-full opacity-60"
+        viewBox="0 0 240 140"
+        preserveAspectRatio="xMaxYMax meet"
+        v-html="art"
+      />
+    </div>
     <!-- The month heads the page, in a row with the profile avatar -->
     <div class="flex items-center justify-between gap-3">
       <!-- The month slides, and its parent is clipped meanwhile, so it has one of its own -->
       <div class="min-w-0 flex-1">
         <h2
           ref="heading"
-          class="text-3xl font-extrabold leading-tight tracking-tight text-highlighted"
+          class="text-3xl font-extrabold leading-tight tracking-tight text-white drop-shadow-sm"
           :class="{ 'motion-safe:animate-pulse': pending }"
           aria-live="polite"
         >
@@ -87,21 +112,22 @@ async function select(target: Month | null) {
     <div class="mt-2 flex items-center justify-between gap-1">
       <UButton
         color="neutral"
-        variant="soft"
+        variant="ghost"
         size="sm"
-        class="gap-0.5 whitespace-nowrap rounded-full pl-1.5 pr-2.5 disabled:opacity-30 max-[374px]:pl-0.5 max-[374px]:pr-1.5 max-[374px]:text-[11px]"
+        :class="[pillClass, 'gap-0.5 whitespace-nowrap rounded-full pl-1.5 pr-2.5 max-[400px]:pl-0.5 max-[400px]:pr-1.5 max-[400px]:text-[11px]']"
         :disabled="!previous"
         @click="select(previous)"
       >
         <UIcon name="heroicons:chevron-left" class="size-4 shrink-0" aria-hidden="true" />
         Previous month
       </UButton>
-      <!-- The blue way back, faded while already on the current month -->
+      <!-- The way back stands out in white, faded while already on the current month -->
       <UButton
-        color="info"
-        variant="soft"
+        color="neutral"
+        variant="ghost"
         size="sm"
-        class="whitespace-nowrap rounded-full px-2.5 font-bold disabled:opacity-30 max-[374px]:px-1.5 max-[374px]:text-[11px]"
+        class="whitespace-nowrap rounded-full bg-white px-2.5 font-bold hover:bg-white/90 disabled:opacity-40 max-[400px]:px-1.5 max-[400px]:text-[11px]"
+        :style="{ color: theme.to }"
         :disabled="!current"
         @click="select(current)"
       >
@@ -109,9 +135,9 @@ async function select(target: Month | null) {
       </UButton>
       <UButton
         color="neutral"
-        variant="soft"
+        variant="ghost"
         size="sm"
-        class="gap-0.5 whitespace-nowrap rounded-full pl-2.5 pr-1.5 disabled:opacity-30 max-[374px]:pl-1.5 max-[374px]:pr-0.5 max-[374px]:text-[11px]"
+        :class="[pillClass, 'gap-0.5 whitespace-nowrap rounded-full pl-2.5 pr-1.5 max-[400px]:pl-1.5 max-[400px]:pr-0.5 max-[400px]:text-[11px]']"
         :disabled="!next"
         @click="select(next)"
       >
@@ -119,8 +145,23 @@ async function select(target: Month | null) {
         <UIcon name="heroicons:chevron-right" class="size-4 shrink-0" aria-hidden="true" />
       </UButton>
     </div>
-    <p v-if="selectionError" class="mt-1 text-xs text-red-600 dark:text-red-400" role="alert">
+    <p v-if="selectionError" class="mt-2 rounded-lg bg-black/30 px-2 py-1 text-xs font-medium text-white" role="alert">
       {{ selectionError }}
     </p>
   </div>
 </template>
+
+<style scoped>
+.month-theme-fade {
+  animation: month-theme-fade 0.45s ease-out;
+}
+
+@keyframes month-theme-fade {
+  from { opacity: 0.35; }
+  to { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .month-theme-fade { animation: none; }
+}
+</style>
