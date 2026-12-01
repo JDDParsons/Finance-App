@@ -173,7 +173,6 @@ async function save() {
     <UContainer class="pt-page-top pb-6">
       <div class="mb-4 flex items-center justify-between">
         <UButton icon="heroicons-solid:arrow-left" color="neutral" variant="ghost" aria-label="Go back" @click="goBack" />
-        <ProfileAvatar />
       </div>
 
       <h1 class="text-center text-2xl font-bold">Payment entities</h1>

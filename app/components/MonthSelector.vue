@@ -93,10 +93,10 @@ async function select(target: Month | null) {
         v-html="art"
       />
     </div>
-    <!-- The month heads the page, in a row with the profile avatar -->
-    <div class="flex items-center justify-between gap-3">
+    <!-- The month heads the page -->
+    <div>
       <!-- The month slides, and its parent is clipped meanwhile, so it has one of its own -->
-      <div class="min-w-0 flex-1">
+      <div class="min-w-0">
         <h2
           ref="heading"
           class="text-3xl font-extrabold leading-tight tracking-tight text-white drop-shadow-sm"
@@ -106,7 +106,6 @@ async function select(target: Month | null) {
           {{ monthPickerLabel(shown, now) }}
         </h2>
       </div>
-      <ProfileAvatar />
     </div>
 
     <div class="mt-2 flex items-center justify-between gap-1">
@@ -121,24 +120,25 @@ async function select(target: Month | null) {
         <UIcon name="heroicons:chevron-left" class="size-4 shrink-0" aria-hidden="true" />
         Previous month
       </UButton>
-      <!-- The way back stands out in white, faded while already on the current month -->
+      <!-- The way back stands out in white, and is not shown on the current month -->
       <UButton
+        v-if="current"
         color="neutral"
         variant="ghost"
         size="sm"
         class="whitespace-nowrap rounded-full bg-white px-2.5 font-bold hover:bg-white/90 disabled:opacity-40 max-[400px]:px-1.5 max-[400px]:text-[11px]"
         :style="{ color: theme.to }"
-        :disabled="!current"
         @click="select(current)"
       >
         Current month
       </UButton>
+      <!-- Not shown after the last month that can be opened. Alone, it sits at the right. -->
       <UButton
+        v-if="next"
         color="neutral"
         variant="ghost"
         size="sm"
-        :class="[pillClass, 'gap-0.5 whitespace-nowrap rounded-full pl-2.5 pr-1.5 max-[400px]:pl-1.5 max-[400px]:pr-0.5 max-[400px]:text-[11px]']"
-        :disabled="!next"
+        :class="[pillClass, 'gap-0.5 whitespace-nowrap rounded-full pl-2.5 pr-1.5 first:ml-auto max-[400px]:pl-1.5 max-[400px]:pr-0.5 max-[400px]:text-[11px]']"
         @click="select(next)"
       >
         Next month

@@ -45,7 +45,6 @@ function goBack() {
         <div class="flex items-center gap-2">
           <UButton to="/settings" color="neutral" variant="ghost" size="sm" icon="heroicons-solid:cog-6-tooth" aria-label="Settings" />
           <UButton color="neutral" variant="ghost" size="sm" icon="heroicons-solid:arrow-right-on-rectangle" aria-label="Sign out" @click="handleSignOut" />
-          <ProfileAvatar />
         </div>
       </div>
 
