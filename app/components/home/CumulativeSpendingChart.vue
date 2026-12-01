@@ -4,6 +4,7 @@ import {
   CategoryScale,
   Chart as ChartJS,
   Filler,
+  Interaction,
   Legend,
   LinearScale,
   LineElement,
@@ -11,13 +12,29 @@ import {
   Title,
   Tooltip,
 } from 'chart.js'
+import { getRelativePosition } from 'chart.js/helpers'
 import { useFinanceStore } from '~/stores/finance'
 import { useHitsApi } from '~/composables/api/useHitsApi'
 import { compactDollarLabel, dayAxisLabel, thousandTicks } from '../../../utils/chartAxisLabels'
 import { chartGradient } from '../../../utils/chartGradient'
+import { dayNearLine } from '../../../utils/chartLineHit'
 import { createTooltipToggle } from '../../../utils/chartTooltipToggle'
+import { spendingComparisonLabel } from '../../../utils/spendingComparison'
 
 ChartJS.register(CategoryScale, LinearScale, LineElement, PointElement, Title, Tooltip, Legend, Filler)
+
+// Picks a day only when the pointer is on or near one of the lines. Chart.js's
+// own modes pick from anywhere, or only right on a day's point.
+;(Interaction.modes as any).nearLine = (chart: any, event: any) => {
+  const lines = chart.data.datasets.map((_: unknown, datasetIndex: number) =>
+    chart.isDatasetVisible(datasetIndex) ? chart.getDatasetMeta(datasetIndex).data : []
+  )
+  const index = dayNearLine(lines, getRelativePosition(event, chart))
+  if (index === null) return []
+  return lines.flatMap((points: any[], datasetIndex: number) =>
+    points[index] && !points[index].skip ? [{ element: points[index], datasetIndex, index }] : []
+  )
+}
 
 const store = useFinanceStore()
 const { getDailySpendingAverage } = useHitsApi()
@@ -38,19 +55,11 @@ watch(
   { immediate: true }
 )
 
-function formatCurrency(value: number) {
-  return new Intl.NumberFormat('en-US', {
-    style: 'currency',
-    currency: 'USD',
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 0,
-  }).format(value)
-}
-
-const monthLabel = computed(() => {
+// A day of the selected month, such as "Nov 20"
+function dayTitle(day: number) {
   const { year, month } = store.selectedMonth
-  return new Date(year, month - 1, 1).toLocaleString('default', { month: 'long', year: 'numeric' })
-})
+  return new Date(year, month - 1, day).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+}
 
 const daysInMonth = computed(() => {
   const { year, month } = store.selectedMonth
@@ -213,20 +222,22 @@ const chartOptions = computed(() => ({
   responsive: true,
   maintainAspectRatio: false,
   onClick: tooltipToggle.onClick,
+  onHover: tooltipToggle.onHover,
   interaction: {
-    mode: 'index' as const,
-    intersect: false,
+    mode: 'nearLine' as any,
   },
   plugins: {
     legend: { display: false },
     tooltip: {
+      displayColors: false,
+      // One entry for the day, however many lines pass through it
+      filter: (_item: unknown, position: number) => position === 0,
       callbacks: {
-        title: (items: { label: string }[]) => {
-          const day = items[0]?.label
-          return day ? `${monthLabel.value} — Day ${day}` : monthLabel.value
-        },
-        label: (context: { dataset: { label?: string }; parsed: { y: number } }) =>
-          ` ${context.dataset.label}: ${formatCurrency(context.parsed.y)}`,
+        title: (items: { dataIndex: number }[]) => items[0] ? dayTitle(items[0].dataIndex + 1) : '',
+        label: (context: { dataIndex: number }) => spendingComparisonLabel(
+          spendingChartData.value[context.dataIndex],
+          cumulativeAverageSpending.value?.[context.dataIndex]
+        ) ?? [],
       },
     },
   },

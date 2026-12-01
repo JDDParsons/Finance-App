@@ -63,6 +63,26 @@ test('a tap on nothing closes an open tooltip or does nothing', () => {
   assert.deepEqual(shown.tooltip, [])
 })
 
+test('after the tooltip closes by itself, tapping the same place opens it again', () => {
+  const tasks = []
+  const shown = []
+  const chart = {
+    setActiveElements: elements => { shown.push(elements.length) },
+    update: () => {},
+  }
+  const toggle = createTooltipToggle(task => tasks.push(task))
+
+  toggle.onClick({}, day(2), chart)
+  // A tap away from the lines: nothing is under the pointer.
+  toggle.onHover({}, [])
+  toggle.onClick({}, [], chart)
+  toggle.onHover({}, day(2))
+  toggle.onClick({}, day(2), chart)
+
+  assert.equal(tasks.length, 0)
+  assert.deepEqual(shown, [day(2).length, day(2).length])
+})
+
 test('closing waits until Chart.js has finished with the click', () => {
   const tasks = []
   let cleared = false

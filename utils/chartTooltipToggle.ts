@@ -7,6 +7,7 @@ interface ChartElement {
  * Chart.js opens a tooltip when a chart is tapped, but tapping again leaves it
  * open. This makes a second tap on the same place close it. Give `onClick` to
  * the chart's options, and call `reset` when the chart starts showing other data.
+ * A chart whose tooltip only opens on some places also needs `onHover`.
  */
 export function createTooltipToggle(defer: (task: () => void) => void = task => { setTimeout(task, 0) }) {
   let openKey: string | null = null
@@ -38,5 +39,11 @@ export function createTooltipToggle(defer: (task: () => void) => void = task => 
     chart.update()
   }
 
-  return { onClick, reset: () => { openKey = null } }
+  // Chart.js has already closed the tooltip when the pointer is on nothing, so
+  // the next tap on the place that was open must open it again.
+  function onHover(_event: unknown, elements: ChartElement[]) {
+    if (!elements.length) openKey = null
+  }
+
+  return { onClick, onHover, reset: () => { openKey = null } }
 }

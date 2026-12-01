@@ -37,12 +37,11 @@ test('large totals use bigger steps that are still whole thousands', () => {
   }
 })
 
-test('the cumulative expenses chart uses the short axis labels and keeps full amounts in the tooltip', async () => {
+test('the cumulative expenses chart uses the short axis labels', async () => {
   const chart = await readFile(new URL('../app/components/home/CumulativeSpendingChart.vue', import.meta.url), 'utf8')
 
   // Without autoSkip off, Chart.js could drop one of the four days on a narrow screen.
   assert.match(chart, /autoSkip: false,\s*maxRotation: 0,\s*callback: \(_value: string \| number, index: number\) => dayAxisLabel\(index \+ 1\)/)
   assert.match(chart, /afterBuildTicks:[\s\S]*?thousandTicks\(axis\.max\)/)
   assert.match(chart, /compactDollarLabel\(Number\(value\)\)/)
-  assert.match(chart, /formatCurrency\(context\.parsed\.y\)/)
 })
