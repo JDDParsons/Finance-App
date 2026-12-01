@@ -16,6 +16,7 @@ import { getRelativePosition } from 'chart.js/helpers'
 import { useFinanceStore } from '~/stores/finance'
 import { useHitsApi } from '~/composables/api/useHitsApi'
 import { compactDollarLabel, dayAxisLabel, thousandTicks } from '../../../utils/chartAxisLabels'
+import { chartDayCount } from '../../../utils/chartDayWindow'
 import { chartGradient } from '../../../utils/chartGradient'
 import { dayNearLine, tooltipAtPoint } from '../../../utils/chartLineHit'
 import { createTooltipToggle } from '../../../utils/chartTooltipToggle'
@@ -72,9 +73,18 @@ const daysInMonth = computed(() => {
   return new Date(year, month, 0).getDate()
 })
 
-// Always show the selected month in full. Budget and average reference lines
-// continue through month-end, while current spending stops at today.
-const displayedDays = computed(() => daysInMonth.value)
+// Today's day of the month while the current month is selected, otherwise null
+const today = computed(() => {
+  // Read the date again when records reload, so an app left open moves on with it.
+  void store.budgetHits
+  const { year, month } = store.selectedMonth
+  const now = new Date()
+  return year === now.getFullYear() && month === now.getMonth() + 1 ? now.getDate() : null
+})
+
+// The current month starts at a week and widens as it goes on. Budget and average
+// reference lines continue to the last day shown, while spending stops at today.
+const displayedDays = computed(() => chartDayCount(daysInMonth.value, today.value))
 
 // Spread the month's budgeted income evenly across its calendar days, then
 // accumulate it so the line remains comparable with cumulative spending.
@@ -114,10 +124,7 @@ const cumulativeSpending = computed(() => {
 // Highlight today for the current month, or the final day for past months.
 const spendingPointRadii = computed(() => {
   const len = cumulativeSpending.value.length
-  const { year, month } = store.selectedMonth
-  const now = new Date()
-  const isCurrentMonth = year === now.getFullYear() && month === now.getMonth() + 1
-  const highlightedIndex = isCurrentMonth ? now.getDate() - 1 : len - 1
+  const highlightedIndex = today.value === null ? len - 1 : today.value - 1
   return Array.from({ length: len }, (_, index) => index === highlightedIndex ? 6 : 0)
 })
 
@@ -133,13 +140,11 @@ const cumulativeAverageSpending = computed(() => {
 })
 
 const spendingChartData = computed(() => {
-  const { year, month } = store.selectedMonth
-  const now = new Date()
-  const isCurrentMonth = year === now.getFullYear() && month === now.getMonth() + 1
-  if (!isCurrentMonth) return cumulativeSpending.value
+  const lastDay = today.value
+  if (lastDay === null) return cumulativeSpending.value
 
   return cumulativeSpending.value.map((value, index) =>
-    index < now.getDate() ? value : null
+    index < lastDay ? value : null
   )
 })
 
@@ -256,7 +261,7 @@ const chartOptions = computed(() => ({
         color: '#9CA3AF',
         autoSkip: false,
         maxRotation: 0,
-        callback: (_value: string | number, index: number) => dayAxisLabel(index + 1),
+        callback: (_value: string | number, index: number) => dayAxisLabel(index + 1, displayedDays.value),
       },
     },
     y: {

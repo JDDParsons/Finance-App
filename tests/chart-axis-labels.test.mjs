@@ -4,7 +4,7 @@ import test from 'node:test'
 import { compactDollarLabel, dayAxisLabel, thousandTicks } from '../utils/chartAxisLabels.ts'
 
 test('only the 7th, 14th, 21st and 28th days are labelled', () => {
-  const labelled = Array.from({ length: 31 }, (_, index) => dayAxisLabel(index + 1)).filter(Boolean)
+  const labelled = Array.from({ length: 31 }, (_, index) => dayAxisLabel(index + 1, 31)).filter(Boolean)
 
   assert.deepEqual(labelled, ['7', '14', '21', '28'])
 })
@@ -41,7 +41,7 @@ test('the cumulative expenses chart uses the short axis labels', async () => {
   const chart = await readFile(new URL('../app/components/home/CumulativeSpendingChart.vue', import.meta.url), 'utf8')
 
   // Without autoSkip off, Chart.js could drop one of the four days on a narrow screen.
-  assert.match(chart, /autoSkip: false,\s*maxRotation: 0,\s*callback: \(_value: string \| number, index: number\) => dayAxisLabel\(index \+ 1\)/)
+  assert.match(chart, /autoSkip: false,\s*maxRotation: 0,\s*callback: \(_value: string \| number, index: number\) => dayAxisLabel\(index \+ 1, displayedDays\.value\)/)
   assert.match(chart, /afterBuildTicks:[\s\S]*?thousandTicks\(axis\.max\)/)
   assert.match(chart, /compactDollarLabel\(Number\(value\)\)/)
 })

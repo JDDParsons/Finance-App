@@ -1,8 +1,11 @@
 // The days of the month that are labelled along a month-long chart
 const LABELLED_DAYS = [7, 14, 21, 28]
 
-export function dayAxisLabel(day: number) {
-  return LABELLED_DAYS.includes(day) ? String(day) : ''
+// A chart this short has room to label every day
+const EVERY_DAY_UP_TO = 7
+
+export function dayAxisLabel(day: number, daysShown: number) {
+  return daysShown <= EVERY_DAY_UP_TO || LABELLED_DAYS.includes(day) ? String(day) : ''
 }
 
 const compactDollars = new Intl.NumberFormat('en-US', {
