@@ -76,26 +76,36 @@ async function select(target: Month | null) {
 
 <template>
   <div
-    class="relative isolate w-full overflow-hidden rounded-3xl p-3.5 text-white"
+    class="relative isolate w-full rounded-3xl p-3.5 text-white"
     :style="{ boxShadow: `0 10px 22px -8px ${theme.to}b3, 0 4px 10px -4px ${theme.from}80` }"
     :data-month-theme="theme.plant"
   >
     <!-- Each month fades in its own colour, with its plant in the corner -->
     <div
       :key="shown.month"
-      class="month-theme-fade pointer-events-none absolute inset-0 -z-10"
+      class="month-theme-fade pointer-events-none absolute inset-0 -z-10 overflow-hidden rounded-3xl"
       :style="{ background: `linear-gradient(135deg, ${theme.from}, ${theme.to})` }"
       aria-hidden="true"
+    />
+    <!-- The plant is not clipped to the panel: it reaches past its top and right edge,
+         with a shadow. The shadow is an SVG filter, as iOS can cut a CSS one off in a
+         visible rectangle. The text and buttons below are above it. -->
+    <svg
+      :key="shown.month"
+      class="month-plant pointer-events-none absolute bottom-0 right-[-4px] h-[108%] w-full overflow-visible"
+      viewBox="0 0 240 140"
+      preserveAspectRatio="xMaxYMax meet"
+      aria-hidden="true"
     >
-      <svg
-        class="month-plant absolute bottom-[-12%] right-0 h-[112%] w-full opacity-60"
-        viewBox="0 0 240 140"
-        preserveAspectRatio="xMaxYMax meet"
-        v-html="art"
-      />
-    </div>
+      <defs>
+        <filter id="month-plant-shadow" x="-20%" y="-20%" width="140%" height="150%">
+          <feDropShadow dx="0" dy="3" stdDeviation="3" flood-color="#000" flood-opacity="0.4" />
+        </filter>
+      </defs>
+      <g filter="url(#month-plant-shadow)" v-html="art" />
+    </svg>
     <!-- The month heads the page -->
-    <div>
+    <div class="relative">
       <!-- The month slides, and its parent is clipped meanwhile, so it has one of its own -->
       <div class="min-w-0">
         <h2
@@ -109,7 +119,7 @@ async function select(target: Month | null) {
       </div>
     </div>
 
-    <div class="mt-2 flex items-center justify-between gap-1">
+    <div class="relative mt-2 flex items-center justify-between gap-1">
       <UButton
         color="neutral"
         variant="ghost"
@@ -146,7 +156,7 @@ async function select(target: Month | null) {
         <UIcon name="heroicons:chevron-right" class="size-4 shrink-0" aria-hidden="true" />
       </UButton>
     </div>
-    <p v-if="selectionError" class="mt-2 rounded-lg bg-black/30 px-2 py-1 text-xs font-medium text-white" role="alert">
+    <p v-if="selectionError" class="relative mt-2 rounded-lg bg-black/30 px-2 py-1 text-xs font-medium text-white" role="alert">
       {{ selectionError }}
     </p>
   </div>
@@ -162,22 +172,24 @@ async function select(target: Month | null) {
   to { opacity: 1; }
 }
 
-/* Like the money tree on Home: the plant grows in, then sways a little */
+/* Like the money tree on Home: the plant grows in, then sways */
 .month-plant {
   transform-origin: 85% 100%;
   animation:
     month-plant-grow 0.7s cubic-bezier(0.3, 1.4, 0.6, 1) both,
-    month-plant-sway 6s 0.8s ease-in-out infinite alternate;
+    month-plant-sway 7s 0.7s ease-in-out infinite;
 }
 
 @keyframes month-plant-grow {
   from { opacity: 0; transform: scale(0.6, 0.3); }
-  to { opacity: 0.6; transform: scale(1); }
+  to { opacity: 1; transform: scale(1); }
 }
 
+/* Starts and ends upright, where the grow-in leaves off, so it takes over without a jump */
 @keyframes month-plant-sway {
-  from { transform: rotate(-1.6deg); }
-  to { transform: rotate(1.6deg); }
+  0%, 100% { transform: rotate(0deg); }
+  25% { transform: rotate(3.5deg); }
+  75% { transform: rotate(-3.5deg); }
 }
 
 @media (prefers-reduced-motion: reduce) {

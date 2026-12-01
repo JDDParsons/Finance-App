@@ -62,6 +62,11 @@ test('the month selector is a coloured panel for the month shown', async () => {
   assert.match(picker, /plantArt\(theme\.value\.plant\)/)
   assert.match(picker, /linear-gradient\(135deg, \$\{theme\.from\}, \$\{theme\.to\}\)/)
   assert.match(picker, /v-html="art"/)
+  // The plant overlays the panel instead of being clipped by it, with an SVG shadow
+  assert.match(picker, /rounded-3xl p-3\.5 text-white"/)
+  assert.doesNotMatch(picker, /relative isolate w-full overflow-hidden/)
+  assert.match(picker, /<svg\s+:key="shown\.month"\s+class="month-plant [^"]*overflow-visible"/)
+  assert.match(picker, /<feDropShadow[\s\S]*<g filter="url\(#month-plant-shadow\)" v-html="art" \/>/)
   // The shadow is in the month's own colours
   assert.match(picker, /boxShadow:[^}]*\$\{theme\.to\}[^}]*\$\{theme\.from\}/)
   assert.match(picker, /prefers-reduced-motion: reduce/)
