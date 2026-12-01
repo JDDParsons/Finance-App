@@ -4,6 +4,7 @@ import {
   CategoryScale,
   Chart as ChartJS,
   Filler,
+  Interaction,
   Legend,
   LinearScale,
   LineElement,
@@ -11,12 +12,36 @@ import {
   Title,
   Tooltip,
 } from 'chart.js'
+import { getRelativePosition } from 'chart.js/helpers'
 import { useFinanceStore } from '~/stores/finance'
 import { useHitsApi } from '~/composables/api/useHitsApi'
+import { compactDollarLabel, dayAxisLabel, thousandTicks } from '../../../utils/chartAxisLabels'
+import { chartDayCount } from '../../../utils/chartDayWindow'
 import { chartGradient } from '../../../utils/chartGradient'
+import { dayNearLine, tooltipAtPoint } from '../../../utils/chartLineHit'
 import { createTooltipToggle } from '../../../utils/chartTooltipToggle'
+import { spendingComparisonLabel } from '../../../utils/spendingComparison'
 
 ChartJS.register(CategoryScale, LinearScale, LineElement, PointElement, Title, Tooltip, Legend, Filler)
+
+// Picks a day only when the pointer is on or near this month's spending line (and
+// no closer to another line), and gives that day's point alone, so the tooltip
+// points at it. Chart.js's own modes pick from anywhere, or only right on a
+// day's point.
+;(Interaction.modes as any).nearSpendingLine = (chart: any, event: any) => {
+  const datasetIndex = chart.data.datasets.findIndex((dataset: { label?: string }) => dataset.label === 'Spending')
+  if (datasetIndex < 0 || !chart.isDatasetVisible(datasetIndex)) return []
+  const points = chart.getDatasetMeta(datasetIndex).data
+  const otherLines = chart.data.datasets.flatMap((_: unknown, other: number) =>
+    other !== datasetIndex && chart.isDatasetVisible(other) ? [chart.getDatasetMeta(other).data] : []
+  )
+  const index = dayNearLine(points, getRelativePosition(event, chart), otherLines)
+  return index === null ? [] : [{ element: points[index], datasetIndex, index }]
+}
+
+// Keeps the tooltip's arrow on the picked day's point
+;(Tooltip.positioners as any).atSpendingPoint = (items: { element: { x: number, y: number } }[]) =>
+  items[0] ? tooltipAtPoint(items[0].element) : false
 
 const store = useFinanceStore()
 const { getDailySpendingAverage } = useHitsApi()
@@ -37,35 +62,29 @@ watch(
   { immediate: true }
 )
 
-function formatCurrency(value: number) {
-  return new Intl.NumberFormat('en-US', {
-    style: 'currency',
-    currency: 'USD',
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 0,
-  }).format(value)
-}
-
-const monthLabel = computed(() => {
+// A day of the selected month, such as "Nov 20"
+function dayTitle(day: number) {
   const { year, month } = store.selectedMonth
-  return new Date(year, month - 1, 1).toLocaleString('default', { month: 'long', year: 'numeric' })
-})
+  return new Date(year, month - 1, day).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+}
 
 const daysInMonth = computed(() => {
   const { year, month } = store.selectedMonth
   return new Date(year, month, 0).getDate()
 })
 
-// Always show the selected month in full. Budget and average reference lines
-// continue through month-end, while current spending stops at today.
-const displayedDays = computed(() => daysInMonth.value)
-
-const isChartLocked = computed(() => {
+// Today's day of the month while the current month is selected, otherwise null
+const today = computed(() => {
+  // Read the date again when records reload, so an app left open moves on with it.
+  void store.budgetHits
   const { year, month } = store.selectedMonth
   const now = new Date()
-  const isCurrentMonth = year === now.getFullYear() && month === now.getMonth() + 1
-  return isCurrentMonth && now.getDate() < 3
+  return year === now.getFullYear() && month === now.getMonth() + 1 ? now.getDate() : null
 })
+
+// The current month starts at a week and widens as it goes on. Budget and average
+// reference lines continue to the last day shown, while spending stops at today.
+const displayedDays = computed(() => chartDayCount(daysInMonth.value, today.value))
 
 // Spread the month's budgeted income evenly across its calendar days, then
 // accumulate it so the line remains comparable with cumulative spending.
@@ -105,10 +124,7 @@ const cumulativeSpending = computed(() => {
 // Highlight today for the current month, or the final day for past months.
 const spendingPointRadii = computed(() => {
   const len = cumulativeSpending.value.length
-  const { year, month } = store.selectedMonth
-  const now = new Date()
-  const isCurrentMonth = year === now.getFullYear() && month === now.getMonth() + 1
-  const highlightedIndex = isCurrentMonth ? now.getDate() - 1 : len - 1
+  const highlightedIndex = today.value === null ? len - 1 : today.value - 1
   return Array.from({ length: len }, (_, index) => index === highlightedIndex ? 6 : 0)
 })
 
@@ -124,13 +140,11 @@ const cumulativeAverageSpending = computed(() => {
 })
 
 const spendingChartData = computed(() => {
-  const { year, month } = store.selectedMonth
-  const now = new Date()
-  const isCurrentMonth = year === now.getFullYear() && month === now.getMonth() + 1
-  if (!isCurrentMonth) return cumulativeSpending.value
+  const lastDay = today.value
+  if (lastDay === null) return cumulativeSpending.value
 
   return cumulativeSpending.value.map((value, index) =>
-    index < now.getDate() ? value : null
+    index < lastDay ? value : null
   )
 })
 
@@ -219,20 +233,23 @@ const chartOptions = computed(() => ({
   responsive: true,
   maintainAspectRatio: false,
   onClick: tooltipToggle.onClick,
+  onHover: tooltipToggle.onHover,
   interaction: {
-    mode: 'index' as const,
-    intersect: false,
+    mode: 'nearSpendingLine' as any,
   },
   plugins: {
     legend: { display: false },
     tooltip: {
+      displayColors: false,
+      position: 'atSpendingPoint' as any,
+      // Keeps the arrow clear of the enlarged point
+      caretPadding: 9,
       callbacks: {
-        title: (items: { label: string }[]) => {
-          const day = items[0]?.label
-          return day ? `${monthLabel.value} — Day ${day}` : monthLabel.value
-        },
-        label: (context: { dataset: { label?: string }; parsed: { y: number } }) =>
-          ` ${context.dataset.label}: ${formatCurrency(context.parsed.y)}`,
+        title: (items: { dataIndex: number }[]) => items[0] ? dayTitle(items[0].dataIndex + 1) : '',
+        label: (context: { dataIndex: number }) => spendingComparisonLabel(
+          spendingChartData.value[context.dataIndex],
+          cumulativeAverageSpending.value?.[context.dataIndex]
+        ) ?? [],
       },
     },
   },
@@ -242,16 +259,25 @@ const chartOptions = computed(() => ({
       border: { display: false },
       ticks: {
         color: '#9CA3AF',
-        maxTicksLimit: 10,
+        autoSkip: false,
+        maxRotation: 0,
+        callback: (_value: string | number, index: number) => dayAxisLabel(index + 1, displayedDays.value),
       },
     },
     y: {
       beginAtZero: true,
+      // Chart.js would add $500 steps on low totals, so the ticks are set here.
+      afterBuildTicks: (axis: { min: number; max: number; ticks: { value: number }[] }) => {
+        const values = thousandTicks(axis.max)
+        axis.ticks = values.map(value => ({ value }))
+        axis.min = 0
+        axis.max = values[values.length - 1]!
+      },
       grid: { color: 'rgba(156,163,175,0.15)' },
       border: { display: false },
       ticks: {
         color: '#9CA3AF',
-        callback: (value: string | number) => formatCurrency(Number(value)),
+        callback: (value: string | number) => compactDollarLabel(Number(value)),
       },
     },
   },
@@ -263,31 +289,24 @@ const chartOptions = computed(() => ({
     <USkeleton v-if="store.loading" class="w-full rounded-lg opacity-40" style="height: 205px;" />
 
     <template v-else>
-      <div v-if="isChartLocked" class="flex h-52 flex-col items-center justify-center text-gray-400 dark:text-gray-500 lg:h-[296px]">
-        <UIcon name="heroicons:lock-closed" class="h-10 w-10" />
-        <p class="mt-3 text-sm">Unlocked on the 3rd day</p>
+      <div class="h-44 lg:h-[215px]">
+        <Line ref="lineChart" :data="chartData" :options="chartOptions" :plugins="[spendingGlowPlugin]" />
       </div>
-
-      <template v-else>
-        <div class="h-44 lg:h-[215px]">
-          <Line ref="lineChart" :data="chartData" :options="chartOptions" :plugins="[spendingGlowPlugin]" />
-        </div>
-        <!-- The legend, in the same tinted tiles as the cards' figures -->
-        <div class="mt-2 flex flex-wrap items-center justify-center gap-2 text-xs font-semibold text-muted">
-          <span class="flex items-center gap-1.5 rounded-full bg-gray-500/5 px-2.5 py-1 dark:bg-white/5">
-            <span class="inline-block h-1 w-4 rounded-full bg-linear-to-r from-amber-400 to-orange-500"></span>
-            This month's spending
-          </span>
-          <span v-if="spendingAverage" class="flex items-center gap-1.5 rounded-full bg-gray-500/5 px-2.5 py-1 dark:bg-white/5">
-            <span class="inline-block w-4 border-t-2 border-dashed border-gray-400"></span>
-            Average spending
-          </span>
-          <span class="flex items-center gap-1.5 rounded-full bg-gray-500/5 px-2.5 py-1 dark:bg-white/5">
-            <span class="inline-block w-4 border-t-2 border-dashed border-green-500"></span>
-            Projected daily budgeted income
-          </span>
-        </div>
-      </template>
+      <!-- The legend, in the same tinted tiles as the cards' figures -->
+      <div class="mt-2 flex flex-wrap items-center justify-center gap-2 text-xs font-semibold text-muted">
+        <span class="flex items-center gap-1.5 rounded-full bg-gray-500/5 px-2.5 py-1 dark:bg-white/5">
+          <span class="inline-block h-1 w-4 rounded-full bg-linear-to-r from-amber-400 to-orange-500"></span>
+          This month's spending
+        </span>
+        <span v-if="spendingAverage" class="flex items-center gap-1.5 rounded-full bg-gray-500/5 px-2.5 py-1 dark:bg-white/5">
+          <span class="inline-block w-4 border-t-2 border-dashed border-gray-400"></span>
+          Average spending
+        </span>
+        <span class="flex items-center gap-1.5 rounded-full bg-gray-500/5 px-2.5 py-1 dark:bg-white/5">
+          <span class="inline-block w-4 border-t-2 border-dashed border-green-500"></span>
+          Projected daily budgeted income
+        </span>
+      </div>
     </template>
   </div>
 </template>
