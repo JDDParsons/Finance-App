@@ -71,23 +71,6 @@ watch([open, () => props.date], () => { expandedId.value = null })
       </p>
 
       <div v-else class="flex flex-col gap-5">
-        <section v-if="day.income.rows.length" class="flex flex-col gap-2">
-          <div class="flex items-baseline justify-between gap-2">
-            <h3 class="text-sm font-extrabold uppercase tracking-wide text-muted">Income</h3>
-            <p class="text-sm font-extrabold tabular-nums">{{ currency.format(day.income.total) }}</p>
-          </div>
-          <div v-for="row in day.income.rows" :key="row.id">
-            <IncomeCard
-              :income-id="row.id"
-              :expanded="expandedId === row.id"
-              @update:expanded="setExpanded(row.id, $event)"
-            />
-            <p v-if="row.pending_sync || row.sync_error" class="mt-1 text-right text-xs" :class="row.sync_error ? 'text-red-600 dark:text-red-400' : 'text-amber-600 dark:text-amber-400'">
-              {{ row.sync_error || 'Waiting to sync' }}
-            </p>
-          </div>
-        </section>
-
         <section v-if="day.expenses.rows.length" class="flex flex-col gap-2">
           <div class="flex items-baseline justify-between gap-2">
             <h3 class="text-sm font-extrabold uppercase tracking-wide text-muted">Expenses</h3>
@@ -101,6 +84,23 @@ watch([open, () => props.date], () => { expandedId.value = null })
             />
             <p v-if="hit.pending_sync || hit.sync_error" class="mt-1 text-right text-xs" :class="hit.sync_error ? 'text-red-600 dark:text-red-400' : 'text-amber-600 dark:text-amber-400'">
               {{ hit.sync_error || 'Waiting to sync' }}
+            </p>
+          </div>
+        </section>
+
+        <section v-if="day.income.rows.length" class="flex flex-col gap-2">
+          <div class="flex items-baseline justify-between gap-2">
+            <h3 class="text-sm font-extrabold uppercase tracking-wide text-muted">Income</h3>
+            <p class="text-sm font-extrabold tabular-nums">{{ currency.format(day.income.total) }}</p>
+          </div>
+          <div v-for="row in day.income.rows" :key="row.id">
+            <IncomeCard
+              :income-id="row.id"
+              :expanded="expandedId === row.id"
+              @update:expanded="setExpanded(row.id, $event)"
+            />
+            <p v-if="row.pending_sync || row.sync_error" class="mt-1 text-right text-xs" :class="row.sync_error ? 'text-red-600 dark:text-red-400' : 'text-amber-600 dark:text-amber-400'">
+              {{ row.sync_error || 'Waiting to sync' }}
             </p>
           </div>
         </section>
