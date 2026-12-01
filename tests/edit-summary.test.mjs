@@ -108,10 +108,10 @@ test('the income card is the expense card for income: same fields, layout and ge
   const order = ['Edit amount', 'Edit payer', 'Edit notes', 'Edit date', 'Edit account'].map(label => card.indexOf(label))
   assert.ok(order.every(position => position > -1))
   assert.deepEqual(order, [...order].sort((x, y) => x - y))
-  assert.match(card, /<input[^>]*w-2\/5/)
-  assert.match(card, /<UTextarea[\s\S]*?:ui="\{ base: 'text-base' \}"/)
+  assert.match(card, /<input[^>]*w-\[calc\(40%-1\.5rem\)\]/)
+  assert.match(card, /<textarea[^>]*text-base/)
   for (const icon of ['fa7-solid:user', 'fa7-solid:comment-dots', 'fa7-solid:calendar']) assert.match(card, new RegExp(icon))
-  // It reads and saves income records, one field at a time.
+  // It reads and saves income records.
   assert.match(card, /store\.income\.find/)
   assert.match(card, /store\.updateIncome\(/)
   assert.match(card, /store\.removeIncome\(/)
@@ -166,4 +166,27 @@ test('an expense or income without a budget shows a question mark on a grey circ
     // A budget without a colour still shows its own icon, not the question mark.
     assert.match(card, /v-if="chosenBudget"\s+class="w-7 h-7/, file)
   }
+})
+
+test('the income card is edited and saved like the expense card: a draft, one check and one update', async () => {
+  const expense = await read('app/components/ExpenseCard.vue')
+  const income = await read('app/components/IncomeCard.vue')
+
+  for (const [card, update] of [[expense, 'updateExpense'], [income, 'updateIncome']]) {
+    assert.match(card, /const draft = reactive/, update)
+    assert.equal((card.match(new RegExp(`store\\.${update}\\(`, 'g')) ?? []).length, 1, update)
+    assert.match(card, /async function saveAll\(\)[\s\S]*?if \(!dirty\.value\) \{ finish\(\); return \}/, update)
+    // Pickers and the date only change the draft.
+    for (const field of ['date', 'budgetId', 'entity']) {
+      assert.match(card, new RegExp(`draft\\.${field} = `), `${update} ${field}`)
+    }
+    assert.match(card, /watch\(expanded, \(\) => \{\s*resetDraft\(\)/, update)
+    assert.match(card, /if \(anyEditing\.value \|\| dirty\.value\) return/, update)
+    assert.doesNotMatch(card, /FieldConfirmButton|confirmField|function commit/, update)
+  }
+
+  // The same buttons in the same bottom row.
+  const buttons = card => card.slice(card.indexOf('<div class="-mb-1 -mr-1'), card.indexOf('</UCard>', card.indexOf('<div class="-mb-1 -mr-1')))
+  assert.equal(buttons(income), buttons(expense).replace('Edit expense', 'Edit income'))
+  assert.match(buttons(income), /aria-label="Save changes"[\s\S]*aria-label="Cancel changes"[\s\S]*aria-label="Edit income"/)
 })
