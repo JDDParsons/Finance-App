@@ -145,14 +145,46 @@ function poppies() {
     + poppy(176, 62, 34, 0) + poppy(206, 40, 38, 12) + poppy(226, 88, 26, 5)
 }
 
+// One holly leaf from its base: oval, with a spine at the end of each side and a
+// pale midrib. `angle` is 0 for pointing right and -90 for pointing up.
+function hollyLeaf(x: number, y: number, length: number, angle: number, fill: string) {
+  const spines = 5
+  const halfWidth = length * 0.27
+  const step = 1 / (spines + 0.8)
+  const envelope = (along: number) => Math.sin(Math.PI * Math.min(Math.max(along, 0), 1)) ** 0.7
+  const side = Array.from({ length: spines }, (_, index) => {
+    const tip = (index + 0.8) * step
+    return [
+      [tip - step / 2, 0.55 * envelope(tip - step / 2)],
+      [tip, envelope(tip)],
+    ] as const
+  }).flat()
+  const upper = side.map(([along, width]) => `${round(along * length)},${round(-width * halfWidth)}`)
+  const lower = [...side].reverse().map(([along, width]) => `${round(along * length)},${round(width * halfWidth)}`)
+  return `<g transform="translate(${round(x)} ${round(y)}) rotate(${round(angle)})">`
+    + `<polygon points="0,0 ${upper.join(' ')} ${round(length)},0 ${lower.join(' ')}" fill="${fill}"/>`
+    + `<path d="M0 0L${round(length * 0.94)} 0" stroke="#7cf0a8" stroke-width="1.3" stroke-linecap="round" opacity="0.8"/>`
+    + '</g>'
+}
+
+// An upright sprig, as a plant: a stem with leaves in pairs either side, rising
+// to a top leaf, and clusters of berries near the middle and at the top
 function holly() {
-  const sprig = (x: number, y: number, size: number, angle: number) =>
-    spiky(x, y, 7, size, size * 0.62, 1.7, angle, LEAF) + spiky(x, y, 7, size * 0.7, size * 0.44, 1.5, angle, LEAF_DARK)
-  return `<g transform="translate(0 -22)">` + stem('M236 128Q196 112 150 108', '#5b3a2e', 3)
-    + sprig(156, 84, 19, -25) + sprig(200, 80, 19, 28) + sprig(174, 114, 19, 160) + sprig(218, 112, 19, 205) + sprig(134, 112, 16, 185)
-    + sprig(232, 84, 16, -20)
-    + circle(184, 98, 9, '#ff2222') + circle(198, 101, 9, '#ff0f0f') + circle(190, 111, 9, '#e00000')
-    + circle(181, 95, 2.4, WHITE, 0.7) + circle(195, 98, 2.4, WHITE, 0.7) + circle(187, 108, 2.4, WHITE, 0.7) + '</g>'
+  const wood = (path: string, width: number) => stem(path, '#6b4226', width) + stem(path, '#b07a48', width * 0.35)
+  const leaves = [
+    [204, 120, -158, 44, LEAF_DARK], [203, 108, -24, 46, LEAF],
+    [200, 94, -146, 46, LEAF], [201, 82, -36, 44, LEAF_DARK],
+    [201, 50, -128, 40, LEAF_DARK], [204, 38, -52, 38, LEAF],
+  ] as const
+  const berry = (x: number, y: number, fill: string) => circle(x, y, 7.5, fill) + circle(x - 2.3, y - 2.5, 2, WHITE, 0.75)
+  return leaves.map(([x, y, angle, length, fill]) => hollyLeaf(x, y, length, angle, fill)).join('')
+    + hollyLeaf(201, 24, 34, -92, LEAF)
+    + wood('M210 140Q196 104 203 64Q209 36 201 12', 4.5)
+    + wood('M202 66Q196 66 193 69', 2) + wood('M203 64Q207 60 207 57', 2) + wood('M202 66Q200 62 198 59', 2)
+    + berry(192, 71, '#ff2222') + berry(207, 56, '#ff0f0f') + berry(197, 57, '#ff2a2a') + berry(188, 62, '#e00000')
+    // A second cluster at the top, where the stem crosses the top leaf
+    + wood('M203 36Q198 34 195 36', 1.8) + wood('M203 34Q208 32 209 29', 1.8) + wood('M202 28Q199 24 198 22', 1.8)
+    + berry(193, 38, '#ff1a1a') + berry(209, 28, '#ff0f0f') + berry(197, 21, '#ff2a2a') + berry(205, 40, '#e00000') + berry(204, 22, '#ff2222')
 }
 
 const ART: Record<string, () => string> = {
