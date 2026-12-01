@@ -49,3 +49,11 @@ test('cash flow has no tabs or month-long lists on mobile; days open from the ca
   assert.match(page, /<CashflowDayTransactionsSheet v-model:open="isDayOpen" :date="selectedDate"/)
   assert.match(page, /watch\(\(\) => store\.selectedMonth[\s\S]*?isDayOpen\.value = false/)
 })
+
+test('the day sheet lists expenses, then income, then transfers', async () => {
+  const sheet = await read('app/components/cashflow/DayTransactionsSheet.vue')
+  const positions = ['expenses', 'income', 'transfers'].map(kind => sheet.indexOf(`<section v-if="day.${kind}.rows.length"`))
+
+  assert.ok(positions.every(position => position >= 0))
+  assert.deepEqual(positions, [...positions].sort((a, b) => a - b))
+})
