@@ -26,3 +26,10 @@ test('home dashboard uses compact spacing between and within cards', async () =>
   assert.doesNotMatch(gaugeNeedle, /lg:bottom/)
   assert.match(cumulativeChart, /h-44 lg:h-\[215px\]/)
 })
+
+test('the cumulative expenses chart is not locked at the start of a month', async () => {
+  const chart = await readFile(new URL('../app/components/home/CumulativeSpendingChart.vue', import.meta.url), 'utf8')
+
+  assert.doesNotMatch(chart, /isChartLocked|lock-closed|Unlocked on/)
+  assert.match(chart, /<template v-else>\s*<div class="h-44 lg:h-\[215px\]">\s*<Line /)
+})

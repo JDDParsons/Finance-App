@@ -60,13 +60,6 @@ const daysInMonth = computed(() => {
 // continue through month-end, while current spending stops at today.
 const displayedDays = computed(() => daysInMonth.value)
 
-const isChartLocked = computed(() => {
-  const { year, month } = store.selectedMonth
-  const now = new Date()
-  const isCurrentMonth = year === now.getFullYear() && month === now.getMonth() + 1
-  return isCurrentMonth && now.getDate() < 3
-})
-
 // Spread the month's budgeted income evenly across its calendar days, then
 // accumulate it so the line remains comparable with cumulative spending.
 const cumulativeDailyBudgetedIncome = computed(() => {
@@ -263,31 +256,24 @@ const chartOptions = computed(() => ({
     <USkeleton v-if="store.loading" class="w-full rounded-lg opacity-40" style="height: 205px;" />
 
     <template v-else>
-      <div v-if="isChartLocked" class="flex h-52 flex-col items-center justify-center text-gray-400 dark:text-gray-500 lg:h-[296px]">
-        <UIcon name="heroicons:lock-closed" class="h-10 w-10" />
-        <p class="mt-3 text-sm">Unlocked on the 3rd day</p>
+      <div class="h-44 lg:h-[215px]">
+        <Line ref="lineChart" :data="chartData" :options="chartOptions" :plugins="[spendingGlowPlugin]" />
       </div>
-
-      <template v-else>
-        <div class="h-44 lg:h-[215px]">
-          <Line ref="lineChart" :data="chartData" :options="chartOptions" :plugins="[spendingGlowPlugin]" />
-        </div>
-        <!-- The legend, in the same tinted tiles as the cards' figures -->
-        <div class="mt-2 flex flex-wrap items-center justify-center gap-2 text-xs font-semibold text-muted">
-          <span class="flex items-center gap-1.5 rounded-full bg-gray-500/5 px-2.5 py-1 dark:bg-white/5">
-            <span class="inline-block h-1 w-4 rounded-full bg-linear-to-r from-amber-400 to-orange-500"></span>
-            This month's spending
-          </span>
-          <span v-if="spendingAverage" class="flex items-center gap-1.5 rounded-full bg-gray-500/5 px-2.5 py-1 dark:bg-white/5">
-            <span class="inline-block w-4 border-t-2 border-dashed border-gray-400"></span>
-            Average spending
-          </span>
-          <span class="flex items-center gap-1.5 rounded-full bg-gray-500/5 px-2.5 py-1 dark:bg-white/5">
-            <span class="inline-block w-4 border-t-2 border-dashed border-green-500"></span>
-            Projected daily budgeted income
-          </span>
-        </div>
-      </template>
+      <!-- The legend, in the same tinted tiles as the cards' figures -->
+      <div class="mt-2 flex flex-wrap items-center justify-center gap-2 text-xs font-semibold text-muted">
+        <span class="flex items-center gap-1.5 rounded-full bg-gray-500/5 px-2.5 py-1 dark:bg-white/5">
+          <span class="inline-block h-1 w-4 rounded-full bg-linear-to-r from-amber-400 to-orange-500"></span>
+          This month's spending
+        </span>
+        <span v-if="spendingAverage" class="flex items-center gap-1.5 rounded-full bg-gray-500/5 px-2.5 py-1 dark:bg-white/5">
+          <span class="inline-block w-4 border-t-2 border-dashed border-gray-400"></span>
+          Average spending
+        </span>
+        <span class="flex items-center gap-1.5 rounded-full bg-gray-500/5 px-2.5 py-1 dark:bg-white/5">
+          <span class="inline-block w-4 border-t-2 border-dashed border-green-500"></span>
+          Projected daily budgeted income
+        </span>
+      </div>
     </template>
   </div>
 </template>
