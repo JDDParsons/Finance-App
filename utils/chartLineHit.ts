@@ -18,29 +18,53 @@ function distanceToSegment(target: LinePoint, from: LinePoint, to: LinePoint) {
   return Math.hypot(target.x - from.x - along * dx, target.y - from.y - along * dy)
 }
 
-/**
- * The day picked by tapping near one of a chart's lines: the day closest across
- * to the tap on the nearest line. Null when no line is close enough. Lines are
- * measured as straight pieces between days, which stays close to a gently
- * curved line.
- */
-export function dayNearLine(lines: LinePoint[][], target: LinePoint, maxDistance = LINE_HIT_DISTANCE) {
+// How far the tap is from the nearest part of a line, and the day closest across
+// to the tap there. The line is measured as straight pieces between days, which
+// stays close to a gently curved line.
+function nearestOnLine(points: LinePoint[], target: LinePoint) {
   let best: { distance: number, day: number } | null = null
 
-  for (const points of lines) {
-    for (let index = 0; index < points.length; index++) {
-      const from = points[index]!
-      if (from.skip) continue
-      const next = points[index + 1]
-      // The last point, or one before a gap, is measured on its own.
-      const joined = next && !next.skip
-      const to = joined ? next : from
-      const distance = distanceToSegment(target, from, to)
-      if (distance > maxDistance || (best && distance >= best.distance)) continue
-      const nextIsCloser = joined && Math.abs(to.x - target.x) < Math.abs(from.x - target.x)
-      best = { distance, day: nextIsCloser ? index + 1 : index }
-    }
+  for (let index = 0; index < points.length; index++) {
+    const from = points[index]!
+    if (from.skip) continue
+    const next = points[index + 1]
+    // The last point, or one before a gap, is measured on its own.
+    const joined = next && !next.skip
+    const to = joined ? next : from
+    const distance = distanceToSegment(target, from, to)
+    if (best && distance >= best.distance) continue
+    const nextIsCloser = joined && Math.abs(to.x - target.x) < Math.abs(from.x - target.x)
+    best = { distance, day: nextIsCloser ? index + 1 : index }
   }
 
-  return best ? best.day : null
+  return best
+}
+
+/**
+ * The day picked by tapping a chart's line. Null when the tap is not close
+ * enough, or is closer to one of the other lines, so that tapping a line that
+ * runs alongside does not count.
+ */
+export function dayNearLine(
+  points: LinePoint[],
+  target: LinePoint,
+  otherLines: LinePoint[][] = [],
+  maxDistance = LINE_HIT_DISTANCE
+) {
+  const hit = nearestOnLine(points, target)
+  if (!hit || hit.distance > maxDistance) return null
+  const onAnother = otherLines.some(other => (nearestOnLine(other, target)?.distance ?? Infinity) < hit.distance)
+  return onAnother ? null : hit.day
+}
+
+// The space above a point that the tooltip and its arrow need
+export const TOOLTIP_ROOM = 62
+
+/**
+ * Where a tooltip goes for one point: its arrow at the point, and the box above
+ * it, or below when the point is too near the top. Left to itself, Chart.js lays
+ * the box over the point, with no arrow, when it fits on neither side.
+ */
+export function tooltipAtPoint(point: { x: number, y: number }) {
+  return { x: point.x, y: point.y, yAlign: point.y < TOOLTIP_ROOM ? 'top' as const : 'bottom' as const }
 }

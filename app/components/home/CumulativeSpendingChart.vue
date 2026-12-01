@@ -17,24 +17,30 @@ import { useFinanceStore } from '~/stores/finance'
 import { useHitsApi } from '~/composables/api/useHitsApi'
 import { compactDollarLabel, dayAxisLabel, thousandTicks } from '../../../utils/chartAxisLabels'
 import { chartGradient } from '../../../utils/chartGradient'
-import { dayNearLine } from '../../../utils/chartLineHit'
+import { dayNearLine, tooltipAtPoint } from '../../../utils/chartLineHit'
 import { createTooltipToggle } from '../../../utils/chartTooltipToggle'
 import { spendingComparisonLabel } from '../../../utils/spendingComparison'
 
 ChartJS.register(CategoryScale, LinearScale, LineElement, PointElement, Title, Tooltip, Legend, Filler)
 
-// Picks a day only when the pointer is on or near one of the lines. Chart.js's
-// own modes pick from anywhere, or only right on a day's point.
-;(Interaction.modes as any).nearLine = (chart: any, event: any) => {
-  const lines = chart.data.datasets.map((_: unknown, datasetIndex: number) =>
-    chart.isDatasetVisible(datasetIndex) ? chart.getDatasetMeta(datasetIndex).data : []
+// Picks a day only when the pointer is on or near this month's spending line (and
+// no closer to another line), and gives that day's point alone, so the tooltip
+// points at it. Chart.js's own modes pick from anywhere, or only right on a
+// day's point.
+;(Interaction.modes as any).nearSpendingLine = (chart: any, event: any) => {
+  const datasetIndex = chart.data.datasets.findIndex((dataset: { label?: string }) => dataset.label === 'Spending')
+  if (datasetIndex < 0 || !chart.isDatasetVisible(datasetIndex)) return []
+  const points = chart.getDatasetMeta(datasetIndex).data
+  const otherLines = chart.data.datasets.flatMap((_: unknown, other: number) =>
+    other !== datasetIndex && chart.isDatasetVisible(other) ? [chart.getDatasetMeta(other).data] : []
   )
-  const index = dayNearLine(lines, getRelativePosition(event, chart))
-  if (index === null) return []
-  return lines.flatMap((points: any[], datasetIndex: number) =>
-    points[index] && !points[index].skip ? [{ element: points[index], datasetIndex, index }] : []
-  )
+  const index = dayNearLine(points, getRelativePosition(event, chart), otherLines)
+  return index === null ? [] : [{ element: points[index], datasetIndex, index }]
 }
+
+// Keeps the tooltip's arrow on the picked day's point
+;(Tooltip.positioners as any).atSpendingPoint = (items: { element: { x: number, y: number } }[]) =>
+  items[0] ? tooltipAtPoint(items[0].element) : false
 
 const store = useFinanceStore()
 const { getDailySpendingAverage } = useHitsApi()
@@ -224,14 +230,15 @@ const chartOptions = computed(() => ({
   onClick: tooltipToggle.onClick,
   onHover: tooltipToggle.onHover,
   interaction: {
-    mode: 'nearLine' as any,
+    mode: 'nearSpendingLine' as any,
   },
   plugins: {
     legend: { display: false },
     tooltip: {
       displayColors: false,
-      // One entry for the day, however many lines pass through it
-      filter: (_item: unknown, position: number) => position === 0,
+      position: 'atSpendingPoint' as any,
+      // Keeps the arrow clear of the enlarged point
+      caretPadding: 9,
       callbacks: {
         title: (items: { dataIndex: number }[]) => items[0] ? dayTitle(items[0].dataIndex + 1) : '',
         label: (context: { dataIndex: number }) => spendingComparisonLabel(
