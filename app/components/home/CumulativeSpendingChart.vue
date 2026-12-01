@@ -13,6 +13,7 @@ import {
 } from 'chart.js'
 import { useFinanceStore } from '~/stores/finance'
 import { useHitsApi } from '~/composables/api/useHitsApi'
+import { compactDollarLabel, dayAxisLabel, thousandTicks } from '../../../utils/chartAxisLabels'
 import { chartGradient } from '../../../utils/chartGradient'
 import { createTooltipToggle } from '../../../utils/chartTooltipToggle'
 
@@ -235,16 +236,25 @@ const chartOptions = computed(() => ({
       border: { display: false },
       ticks: {
         color: '#9CA3AF',
-        maxTicksLimit: 10,
+        autoSkip: false,
+        maxRotation: 0,
+        callback: (_value: string | number, index: number) => dayAxisLabel(index + 1),
       },
     },
     y: {
       beginAtZero: true,
+      // Chart.js would add $500 steps on low totals, so the ticks are set here.
+      afterBuildTicks: (axis: { min: number; max: number; ticks: { value: number }[] }) => {
+        const values = thousandTicks(axis.max)
+        axis.ticks = values.map(value => ({ value }))
+        axis.min = 0
+        axis.max = values[values.length - 1]!
+      },
       grid: { color: 'rgba(156,163,175,0.15)' },
       border: { display: false },
       ticks: {
         color: '#9CA3AF',
-        callback: (value: string | number) => formatCurrency(Number(value)),
+        callback: (value: string | number) => compactDollarLabel(Number(value)),
       },
     },
   },
