@@ -76,7 +76,8 @@ async function select(target: Month | null) {
 
 <template>
   <div
-    class="relative isolate w-full overflow-hidden rounded-3xl p-3.5 text-white shadow-lg"
+    class="relative isolate w-full overflow-hidden rounded-3xl p-3.5 text-white"
+    :style="{ boxShadow: `0 10px 22px -8px ${theme.to}b3, 0 4px 10px -4px ${theme.from}80` }"
     :data-month-theme="theme.plant"
   >
     <!-- Each month fades in its own colour, with its plant in the corner -->
@@ -87,7 +88,7 @@ async function select(target: Month | null) {
       aria-hidden="true"
     >
       <svg
-        class="absolute bottom-[-12%] right-0 h-[112%] w-full opacity-60"
+        class="month-plant absolute bottom-[-12%] right-0 h-[112%] w-full opacity-60"
         viewBox="0 0 240 140"
         preserveAspectRatio="xMaxYMax meet"
         v-html="art"
@@ -161,7 +162,25 @@ async function select(target: Month | null) {
   to { opacity: 1; }
 }
 
+/* Like the money tree on Home: the plant grows in, then sways a little */
+.month-plant {
+  transform-origin: 85% 100%;
+  animation:
+    month-plant-grow 0.7s cubic-bezier(0.3, 1.4, 0.6, 1) both,
+    month-plant-sway 6s 0.8s ease-in-out infinite alternate;
+}
+
+@keyframes month-plant-grow {
+  from { opacity: 0; transform: scale(0.6, 0.3); }
+  to { opacity: 0.6; transform: scale(1); }
+}
+
+@keyframes month-plant-sway {
+  from { transform: rotate(-1.6deg); }
+  to { transform: rotate(1.6deg); }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .month-theme-fade { animation: none; }
+  .month-theme-fade, .month-plant { animation: none; }
 }
 </style>

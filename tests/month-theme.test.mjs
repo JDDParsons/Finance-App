@@ -62,5 +62,10 @@ test('the month selector is a coloured panel for the month shown', async () => {
   assert.match(picker, /plantArt\(theme\.value\.plant\)/)
   assert.match(picker, /linear-gradient\(135deg, \$\{theme\.from\}, \$\{theme\.to\}\)/)
   assert.match(picker, /v-html="art"/)
+  // The shadow is in the month's own colours
+  assert.match(picker, /boxShadow:[^}]*\$\{theme\.to\}[^}]*\$\{theme\.from\}/)
   assert.match(picker, /prefers-reduced-motion: reduce/)
+  // The plant grows in and sways, and stops for reduced motion
+  assert.match(picker, /\.month-plant \{[^}]*month-plant-grow[^}]*month-plant-sway/)
+  assert.match(picker, /\.month-theme-fade, \.month-plant \{ animation: none; \}/)
 })
