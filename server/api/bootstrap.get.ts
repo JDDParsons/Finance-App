@@ -22,6 +22,7 @@ export default defineEventHandler(async (event) => {
     availableMonths,
     savings,
     tags,
+    wishlist,
   ] = await Promise.all([
     getProfile(supabase, user.id),
     getAccounts(supabase),
@@ -34,6 +35,7 @@ export default defineEventHandler(async (event) => {
     getAvailableBudgetMonths(supabase, householdId),
     getTrailingSavingsTotals(supabase, householdId, year, month),
     getTags(supabase),
+    getWishlistItems(supabase),
   ])
 
   const budgetIds = [...budgets, ...incomeBudgets].map(budget => budget.id).filter(Boolean)
@@ -64,6 +66,7 @@ export default defineEventHandler(async (event) => {
       }])),
       budgetEntities,
       tags,
+      wishlist,
     },
     savings,
   }
