@@ -12,16 +12,6 @@
         <UIcon :name="item.icon" class="w-5 h-5 shrink-0" />
         <span class="text-sm">{{ item.label }}</span>
       </NuxtLink>
-      <!-- Not available yet -->
-      <div
-        class="flex cursor-not-allowed items-center gap-3 rounded-lg px-3 py-2.5 text-gray-500 opacity-40 dark:text-gray-400"
-        aria-disabled="true"
-        title="Coming soon"
-        data-nav-disabled
-      >
-        <UIcon name="fa7-solid:gift" class="w-5 h-5 shrink-0" />
-        <span class="text-sm">Wishlist</span>
-      </div>
     </div>
     <div class="px-3 pb-3">
       <NuxtLink
@@ -67,6 +57,7 @@ const navigation = [
   { label: 'Budgets', icon: 'heroicons:rectangle-stack-solid', to: '/budgets' },
   { label: 'Cashflow', icon: 'heroicons-solid:arrows-right-left', to: '/cashflow' },
   { label: 'Savings', icon: 'streamline-flex:decent-work-and-economic-growth-solid', to: '/savings' },
+  { label: 'Wishlist', icon: 'fa7-solid:gift', to: '/wishlist' },
   { label: 'Upload', icon: 'heroicons-solid:arrow-up-tray', to: '/upload' },
 ]
 

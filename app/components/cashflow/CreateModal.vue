@@ -6,6 +6,10 @@ import { getMissingBudgetPeriodMessage } from '~/utils/budgetErrors'
 const props = defineProps<{
   initialDate?: string | null
   initialBudgetId?: string | null
+  // An expense with no budget whose payee and amount are already known
+  initialEntity?: string | null
+  initialAmount?: string | null
+  initialNoBudget?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -71,20 +75,23 @@ let closeTimer: ReturnType<typeof setTimeout> | null = null
 function resetForm() {
   const initialBudget = [...store.budgets, ...store.incomeBudgets]
     .find((budget: any) => budget.id === props.initialBudgetId)
-  step.value = initialBudget ? 'enter-amount' : 'choose-budget'
+  // No budget, with the payee and amount known: start on the amount step
+  const prefilledNoBudget = !initialBudget && !!props.initialNoBudget
+  step.value = initialBudget || prefilledNoBudget ? 'enter-amount' : 'choose-budget'
   transitionDirection.value = 'forward'
   isStepTransitioning.value = false
   selectedBudgetId.value = initialBudget?.id ?? ''
-  noBudget.value = false
+  noBudget.value = prefilledNoBudget
   date.value = props.initialDate ?? today
-  amount.value = ''
-  entity.value = ''
+  amount.value = prefilledNoBudget ? (props.initialAmount ?? '') : ''
+  entity.value = prefilledNoBudget ? (props.initialEntity ?? '') : ''
   selectedEntity.value = null
   notes.value = ''
   tags.value = []
   error.value = null
   fromAccountId.value = ''
   toAccountId.value = ''
+  if (prefilledNoBudget) transactionView.selectType('expense')
   if (initialBudget) {
     transactionView.selectType(initialBudget.type === 'Income' ? 'income' : 'expense')
     if (!store.budgetAllEntities.has(initialBudget.id)) {

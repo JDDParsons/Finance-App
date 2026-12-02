@@ -51,7 +51,8 @@ test('mounts an already-open modal when transaction creation is requested', asyn
   assert.match(appShell, /v-if="isAuthenticated && transactionModal\.isOpen"/)
   assert.match(appShell, /:initial-budget-id="transactionModal\.initialBudgetId"/)
   assert.match(modalComponent, /default-open/)
-  assert.match(modalComponent, /step\.value = initialBudget \? 'enter-amount' : 'choose-budget'/)
+  // A budget picked in advance, or an expense with no budget (from the wishlist), skips the budget step
+  assert.match(modalComponent, /step\.value = initialBudget \|\| prefilledNoBudget \? 'enter-amount' : 'choose-budget'/)
   assert.match(modalComponent, /lg:w-\[min\(42rem,calc\(100vw-4rem\)\)\]/)
   assert.match(modalComponent, /flex h-full min-h-0/)
 })

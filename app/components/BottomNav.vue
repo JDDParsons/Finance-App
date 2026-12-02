@@ -45,17 +45,6 @@
         <span class="text-[11px]">{{ item.label }}</span>
       </NuxtLink>
 
-      <!-- Not available yet: not a link, and faded -->
-      <div
-        class="flex min-w-0 flex-1 cursor-not-allowed flex-col items-center gap-1 text-gray-500 opacity-40"
-        aria-disabled="true"
-        title="Coming soon"
-        data-nav-disabled
-      >
-        <UIcon name="fa7-solid:gift" class="w-6 h-6" />
-        <span class="text-[11px]">Wishlist</span>
-      </div>
-
       <!-- The profile icon, with the sync status dot, on the far right -->
       <NuxtLink
         to="/profile"
@@ -83,6 +72,7 @@ const leftNav = [
 
 const rightNav = [
   { label: 'Savings', icon: 'streamline-flex:decent-work-and-economic-growth-solid', to: '/savings' },
+  { label: 'Wishlist', icon: 'fa7-solid:gift', to: '/wishlist' },
 ]
 
 const isPressing = ref(false)

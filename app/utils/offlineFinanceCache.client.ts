@@ -5,6 +5,9 @@ import { normalizeOperation, sortForReplay } from '../../utils/offlineQueue'
 
 const DATABASE_NAME = 'budgify-offline'
 const DATABASE_VERSION = 2
+
+/** The shape of a saved snapshot. A snapshot saved by another version is not used. */
+export const SNAPSHOT_VERSION = 2 as const
 let databasePromise: Promise<IDBPDatabase<OfflineFinanceDatabase>> | null = null
 
 interface OfflineFinanceDatabase extends DBSchema {
@@ -50,7 +53,7 @@ export async function getOfflineFinanceSnapshot(
   const key = preferredKey ?? snapshotKey(userId, fallbackMonth.year, fallbackMonth.month)
   const snapshot = await database.get('snapshots', key)
 
-  if (!snapshot || snapshot.userId !== userId || snapshot.cacheVersion !== 1) return null
+  if (!snapshot || snapshot.userId !== userId || snapshot.cacheVersion !== SNAPSHOT_VERSION) return null
   return snapshot
 }
 
@@ -61,7 +64,7 @@ export async function getOfflineFinanceSnapshotForMonth(
 ) {
   const database = await getDatabase()
   const snapshot = await database.get('snapshots', snapshotKey(userId, year, month))
-  if (!snapshot || snapshot.userId !== userId || snapshot.cacheVersion !== 1) return null
+  if (!snapshot || snapshot.userId !== userId || snapshot.cacheVersion !== SNAPSHOT_VERSION) return null
   return snapshot
 }
 
@@ -69,7 +72,7 @@ export async function getOfflineFinanceSnapshotForMonth(
 export async function getOfflineSnapshotsForUser(userId: string) {
   const database = await getDatabase()
   const snapshots = await database.getAll('snapshots')
-  return snapshots.filter(snapshot => snapshot.userId === userId && snapshot.cacheVersion === 1)
+  return snapshots.filter(snapshot => snapshot.userId === userId && snapshot.cacheVersion === SNAPSHOT_VERSION)
 }
 
 export async function saveOfflineFinanceSnapshot(snapshot: OfflineFinanceSnapshot) {
@@ -136,7 +139,12 @@ export async function saveOfflineMonthSnapshot(snapshot: OfflineFinanceSnapshot)
 }
 
 /** Replace (or, with no row, remove) the row with this id in every cached month. */
-export async function reconcileOfflineSnapshots(userId: string, rowId: string, row?: any) {
+export async function reconcileOfflineSnapshots(
+  userId: string,
+  rowId: string,
+  row?: any,
+  entity?: 'wishlist'
+) {
   const database = await getDatabase()
   const keys = (await database.getAllKeys('snapshots')).filter(key => key.startsWith(`${userId}:`))
   const transaction = database.transaction('snapshots', 'readwrite')
@@ -144,6 +152,13 @@ export async function reconcileOfflineSnapshots(userId: string, rowId: string, r
   for (const key of keys) {
     const snapshot = await transaction.store.get(key)
     if (!snapshot) continue
+    if (entity === 'wishlist') {
+      // Wishlist items belong to no month, so every snapshot holds the whole list
+      const items = (snapshot.finance.wishlist ?? []).filter(item => item.id !== rowId)
+      snapshot.finance.wishlist = row ? [row, ...items] : items
+      await transaction.store.put(snapshot, key)
+      continue
+    }
     snapshot.finance.budgetHits = snapshot.finance.budgetHits.filter(item => item.id !== rowId)
     snapshot.finance.income = snapshot.finance.income.filter(item => item.id !== rowId)
     snapshot.finance.transfers = snapshot.finance.transfers.filter(item => item.id !== rowId)
@@ -162,7 +177,8 @@ export async function reconcileOfflineSnapshots(userId: string, rowId: string, r
 export async function markOfflineFailedInSnapshots(
   userId: string,
   rowId: string,
-  message: string
+  message: string,
+  entity?: 'wishlist'
 ) {
   const database = await getDatabase()
   const keys = (await database.getAllKeys('snapshots')).filter(key => key.startsWith(`${userId}:`))
@@ -173,6 +189,11 @@ export async function markOfflineFailedInSnapshots(
     const mark = (item: any) => item.id === rowId
       ? { ...item, pending_sync: false, sync_error: message }
       : item
+    if (entity === 'wishlist') {
+      snapshot.finance.wishlist = (snapshot.finance.wishlist ?? []).map(mark)
+      await transaction.store.put(snapshot, key)
+      continue
+    }
     snapshot.finance.budgetHits = snapshot.finance.budgetHits.map(mark)
     snapshot.finance.income = snapshot.finance.income.map(mark)
     snapshot.finance.transfers = snapshot.finance.transfers.map(mark)

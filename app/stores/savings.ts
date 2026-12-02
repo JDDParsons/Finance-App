@@ -130,6 +130,40 @@ export const useSavingsStore = defineStore('savings', () => {
     if (!initialized.value) await fetchAll()
   }
 
+  /**
+   * Every month the store knows the totals of, whichever month is selected. The
+   * wishlist reads the months before today from here, not the ones around the
+   * selected month.
+   */
+  const knownTotals = computed<SavingsTotal[]>(() => {
+    const byKey = new Map<string, SavingsTotal>()
+    for (const [key, entry] of Object.entries(cache.value)) {
+      if (!entry) continue
+      const [year, month] = key.split('-').map(Number)
+      byKey.set(key, { year: year!, month: month!, income: entry.income, expenses: entry.expenses })
+    }
+    const selected = months.value[0]
+    if (selected) {
+      byKey.set(selected.key, {
+        year: selected.year,
+        month: selected.month,
+        income: selected.income,
+        expenses: selected.expenses,
+      })
+    }
+    return [...byKey.values()]
+  })
+
+  /** Makes sure the 3 completed months before today's are loaded (not the current one). */
+  async function ensureRecentCompleted(today: Date) {
+    const year = today.getFullYear()
+    const month = today.getMonth() + 1
+    await Promise.all([1, 2, 3].map((back) => {
+      const target = offsetMonth(year, month, -back)
+      return fetchMonth(target.year, target.month)
+    }))
+  }
+
   // Re-fetch when selected month changes
   watch(() => financeStore.selectedMonth, () => {
     if (suppressNextMonthRefresh) {
@@ -170,6 +204,8 @@ export const useSavingsStore = defineStore('savings', () => {
     error,
     fetchAll,
     ensureLoaded,
+    knownTotals,
+    ensureRecentCompleted,
     invalidateCache,
     hydrate,
     snapshot,

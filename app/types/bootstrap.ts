@@ -6,6 +6,7 @@ export interface SavingsTotal {
 }
 
 import type { Tag } from '../../utils/tags'
+import type { WishlistItem } from '../../utils/wishlist'
 
 export interface FinanceBootstrapData {
   selectedMonth: { year: number; month: number }
@@ -20,6 +21,8 @@ export interface FinanceBootstrapData {
   budgetEntities: Record<string, string[]>
   /** The household's tags. Missing in snapshots saved before tags existed. */
   tags?: Tag[]
+  /** The wishlist: the household's items and the user's own personal ones. Missing in snapshots saved before the wishlist existed. */
+  wishlist?: WishlistItem[]
 }
 
 export interface BootstrapResponse {
@@ -33,5 +36,6 @@ export interface BootstrapResponse {
 }
 
 export interface OfflineFinanceSnapshot extends BootstrapResponse {
-  cacheVersion: 1
+  // Version 2 added the wishlist. Snapshots saved by version 1 are discarded and fetched again.
+  cacheVersion: 2
 }

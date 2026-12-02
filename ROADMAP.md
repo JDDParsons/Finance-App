@@ -8,12 +8,12 @@ Planned features in priority order, highest first. Started 2026-11-18. This is a
 
 | # | Feature | Status | Builds on |
 | --- | --- | --- | --- |
-| 1 | Wishlist (savings impact planner) | Design agreed, not started | Savings totals (income minus expenses) |
+| 1 | Wishlist (savings impact planner) | Built (page, figures, offline, mark bought); needs the migration run against a test database and a device check | Savings totals (income minus expenses) |
 | 2 | Tags (replaces secondary budgets) | Built: data layer, entering/editing tags on expenses, and tag management in Settings; device check pending | Expenses (budget hits), offline outbox |
 | 3 | Recurring transactions | Not started | Idempotent creates, Vercel cron |
 | 4 | Activity history | Not started (needs definition) | `user_id` on budget hits |
 | 5 | User/household management | Not started | `Profile.household_id`, invite-only login |
-| 6 | Offline mode | Phases 1 and 2 shipped and tested on a device; Phase 4 (sync status chip) built, device check pending; Phase 3 not started (offline is a dependency of items 1 to 3) | Offline cache and outbox |
+| 6 | Offline mode | Phases 1 and 2 shipped and tested on a device; Phase 4 (sync status chip) built, device check pending; no phases left open (feature-specific offline work lives in items 1 and 2) | Offline cache and outbox |
 | 7 | Remove CSV file upload | Planned removal | See README footprint |
 | 8 | Linked bank accounts | Not started | Accounts |
 | 9 | Language model integration for dynamic reports | Not started | `/api/bootstrap` data |
@@ -32,33 +32,36 @@ Status values: Not started, In progress, Shipped, Dropped.
 **Today:** `/savings` shows trailing 12-month savings, defined as income minus expenses per month (`utils/savingsTotals.ts`, `savings` store, included in `/api/bootstrap`). Account balances exist in the app but are not used, so nothing here depends on them. The wishlist reuses these monthly totals.
 
 **Design decisions**
-- Name: Wishlist, with a gift icon. It replaces the existing Savings page and takes its place in the navigation, so the mobile bottom nav stays at four tabs (Home, Budgets, Cashflow, Wishlist) and the desktop side nav swaps Savings for Wishlist. Removing Upload (item 7) also frees a side-nav slot.
-- A wishlist item is small: name, amount, optional target date, a color, an icon, a status (considering, bought, dropped), and a visibility (household or personal). No contributions and no linking to accounts or budgets.
+- Name: Wishlist, with a gift icon. It is a new page at `/wishlist` and does not replace the Savings page: `/savings` and its chart and totals stay as they are (decided 2026-12-02). Wishlist takes the navigation slot that already exists as a faded "coming soon" item next to Savings, in both navs.
+- A wishlist item is small: name, amount, a color, an icon, a status (considering, bought, dropped), and a visibility (household or personal). No date, no contributions and no linking to accounts or budgets.
 - Color and icon work like they do for budgets. Reuse the existing pickers (`app/components/budgets/ColorPicker.vue`, `ChooseIcon.vue`) and icon handling (`useBudgetIcon`) rather than building new ones.
 - All figures are calculated from completed months only; the current, incomplete month is excluded.
-- The target date is informational only. It does not change any calculation; figures always compare the item's cost with savings as they stand.
 - Marking an item bought offers to record it as an expense, using the normal expense creation flow with the item's name and amount prefilled and the budget set to "No budget" (an expense with no budget, which the app already supports and flags with its uncategorized-expenses alert). The user can decline, and nothing is recorded automatically.
 - Wishlist works offline, including creating, editing and deleting items. Items are included in `/api/bootstrap` and the offline snapshot, and the calculations run from cached data. This adds new kinds of queued operations to the offline outbox, which today only queues expense, income and transfer creates (see item 6).
-- Year-end projection uses the average savings of the last 3 completed months, with a fixed window for now. A selectable window (3, 6 or 12 months) was discussed and is deferred.
-- The trailing monthly savings chart and totals move from the Savings page to the Wishlist page, where they give context for each item's figures. The `/savings` route is removed and replaced by `/wishlist`, with no redirect for now.
-- Each item is either shared with the household or personal, chosen by the user when creating it and changeable later. Shared items are visible to every household member; personal items are visible only to their creator, including in the combined "if I buy all" view. Figures for every item, personal or shared, are measured against household savings. Any household member can edit or delete a shared item; only the creator can edit or delete a personal one. Switching an item between shared and personal asks for confirmation, because other members would lose or gain sight of it.
+- No year-end projection and no combined "if I buy all" view (both dropped 2026-12-02). Each item is judged on its own against savings as they stand.
+- The Wishlist page reuses the monthly savings totals that the Savings page uses, but does not move or duplicate the chart.
+- Each item is either shared with the household or personal, chosen by the user when creating it and changeable later. Shared items are visible to every household member; personal items are visible only to their creator. Figures for every item, personal or shared, are measured against household savings. Any household member can edit or delete a shared item; only the creator can edit or delete a personal one. Switching an item between shared and personal asks for confirmation, because other members would lose or gain sight of it.
 
 **What each item shows**
 - Its cost as a percentage of last month's savings and of the last 3 months' combined savings (for example, an $800 console as 70% of last month's savings and 20% of the last 3 months').
 - How many months of typical savings it represents.
-- Projected year-end savings with the purchase versus without it.
 - For large items, the same figures read as "about N months at your recent pace".
-- A combined view for several selected items ("if I buy all three").
 
 **Edge cases to handle**
 - If last month's (or the 3-month) savings were zero or negative, a percentage is meaningless. Show plain wording such as "more than you saved last month" instead of a number.
-- Every projection should state its basis, for example "based on your average over the last 3 months", since it depends on how consistently the user tracks.
+- Every figure should state its basis, for example "based on your last 3 months", since it depends on how consistently the user tracks.
 - Fewer than 3 months of data: say how many months the figure is based on.
 
-**Data model (built in `supabase/migrations/20261126120000_add_tags.sql`):** one household-scoped table in the `finance-app` schema (for example `Wishlist_Item`: id, household_id, name, amount, target_date, color, icon, status, visibility, created_by, created_at) with RLS added by a forward migration. Household items follow the existing household policies (`get_user_household_id()`); personal items additionally require `created_by = auth.uid()` for every operation, so other members can neither read nor change them. Wishlist data is added to `/api/bootstrap` and the offline snapshot (see the offline decision above). Reads and writes go through the usual path: composable in `app/composables/api/`, server route, helper in `server/utils/supabase/`. Calculations can live in a pure `utils/` module with tests, like `savingsTotals.ts`.
+**Data model (not yet built; wishlist items have no tags and share nothing with the tags tables):** one household-scoped table in the `finance-app` schema (for example `Wishlist_Item`: id, household_id, name, amount, color, icon, status, visibility, created_by, created_at) with RLS added by a forward migration. Household items follow the existing household policies (`get_user_household_id()`); personal items additionally require `created_by = auth.uid()` for every operation, so other members can neither read nor change them. Wishlist data is added to `/api/bootstrap` and the offline snapshot (see the offline decision above). Reads and writes go through the usual path: composable in `app/composables/api/`, server route, helper in `server/utils/supabase/`. Calculations can live in a pure `utils/` module with tests, like `savingsTotals.ts`.
+
+**Offline work (part of this feature; it builds on the queue described in item 6)**
+- [x] Add wishlist items to `/api/bootstrap` and the offline snapshot. The snapshot version is now 2, and snapshots saved by version 1 are discarded and fetched again when online. The outbox is a separate store and is kept.
+- [x] Queue wishlist create, edit and delete through the generalized queue (`wishlist` entity, `/api/wishlist`), with client-generated ids like expenses use. A create that is edited before it syncs carries the edit, including its status.
+- [x] Replay conflict rule decided (2026-12-02): the same as for transactions. Last write wins, a delete beats an edit, an edit of an item deleted elsewhere is dropped to the failed list, and deleting a missing item succeeds.
+- [ ] Check offline create, edit, delete and replay on a real device.
 
 **Open questions**
-- Replaying queued edits and deletes needs a conflict rule (for example, an item deleted by someone else while the change was queued). Decide that when offline editing is built (see item 6).
+- None open. The replay conflict rule is decided above.
 
 ## 2. Tags (replaces "secondary budgets")
 
@@ -77,7 +80,7 @@ Status values: Not started, In progress, Shipped, Dropped.
 - There is no separate tag view or Tags tab on the Budgets page. Tag totals, breakdowns and timelines come from Custom reports (item 11), where a tag is one of the filters. Tags are created while entering an expense, and are renamed, recolored and deleted from the Settings page (item 10). The mobile bottom nav stays at four tabs. There is no tag filter on the cashflow table for now.
 - Tags are always shared with the household, and any member can edit or delete one.
 - Tags can be deleted, with a confirmation. Deleting a tag removes it from its expenses and never deletes the expenses. There is no archiving.
-- Tags work fully offline, in line with the Wishlist decision: a tag can be created offline, and an expense still waiting to sync can carry it.
+- Tags work fully offline: a tag can be created offline, and an expense still waiting to sync can carry it.
 - Tags do not appear in the Home charts or the Wishlist figures, so no existing number changes.
 
 **Proposed data model (not yet built):** a household-scoped `Tag` table in the `finance-app` schema (id, household_id, name stored in normalized form and unique per household, color, created_by, created_at) and a join table linking budget hits to tags, both with household RLS matching the other tables, added by a forward migration. Deleting a tag removes its join rows. Tag data is added to `/api/bootstrap` and the offline snapshot.
@@ -126,7 +129,7 @@ Any change to who is authorized touches the login check and the RLS policies, so
 
 ## 6. Offline mode
 
-**Priority use case:** adding expenses far outweighs every other action in the app. Anything that threatens "open the app and add an expense with no signal" outranks the rest of this section. Wishlist (item 1) and Tags (item 2) are committed to working fully offline, and Recurring transactions (item 3) will create transactions through the same path, so generalizing the offline engine once is cheaper than retrofitting each feature.
+**Priority use case:** adding expenses far outweighs every other action in the app. Anything that threatens "open the app and add an expense with no signal" outranks the rest of this section. This section covers the shared offline engine only. Features that need offline support carry that work in their own sections (Wishlist in item 1, Tags in item 2) and build on the queue described here.
 
 ### How it works today
 
@@ -153,8 +156,7 @@ Any change to who is authorized touches the login check and the RLS policies, so
 ### Decisions
 
 **Agreed**
-- Target the use case, not a full local database: expenses, income and transfers (create, edit, delete), plus wishlist items and tags, work offline. Budgets and accounts stay online-only, because their writes run atomic database functions with uniqueness rules and month-owned periods that are conflict-prone to replay. A full local copy of the database with a sync engine would be a rewrite and is not justified by the use case.
-- Wishlist and tags work fully offline, including create, edit and delete (see items 1 and 2).
+- Target the use case, not a full local database: expenses, income and transfers (create, edit, delete) work offline. Budgets and accounts stay online-only, because their writes run atomic database functions with uniqueness rules and month-owned periods that are conflict-prone to replay. A full local copy of the database with a sync engine would be a rewrite and is not justified by the use case.
 - Background sync is discarded; sync happens when the app is opened.
 - Session expiry: unsynced changes are never discarded automatically. A rejected or missing login clears the in-memory data and the local login, keeps the offline cache and queue, and shows "Please sign in again"; the entries replay after the same user signs in. Signing out with unsynced changes warns first (already the case). Implemented in Phase 1.
 
@@ -196,9 +198,9 @@ Separate "who is the user" (needed to open the app and queue entries) from "is t
 
 **Phase 2: generalize the queue (moderate)**
 - [x] Change the outbox entry from "create" to an operation: entity, action (create, edit, delete), target id, payload. Entries saved by the old version are read as creates (`normalizeOperation`), so nothing queued before the update is lost.
-- [x] Generate ids on the device for everything created offline, so a later queued entry can refer to it. Expenses, income and transfers already use a client-generated `operationId` as the id of the optimistic row. Wishlist items and tags will do the same in Phase 3.
+- [x] Generate ids on the device for everything created offline, so a later queued entry can refer to it. Expenses, income and transfers already use a client-generated `operationId` as the id of the optimistic row. Features added later do the same.
 - [x] Merge edits and deletes of a not-yet-synced entry into the queued create instead of queueing separate entries (`planEdit` and `planDelete` in `utils/offlineQueue.ts`).
-- [x] Define replay ordering and dependencies: oldest first, then create, edit, delete. Expenses, income and transfers do not depend on each other (budgets and accounts are online-only), so no cross-entity dependency is needed yet. Phase 3 must queue a tag before the expense that uses it, which this order already gives.
+- [x] Define replay ordering and dependencies: oldest first, then create, edit, delete. Expenses, income and transfers do not depend on each other (budgets and accounts are online-only), so no cross-entity dependency is needed yet.
 - [x] Make the server accept repeated edits and deletes safely: deleting a missing record already succeeds, edits are idempotent, and an edit of a missing record now answers 404 (`throwIfRowMissing`).
 - [x] Apply the agreed conflict rules; show dropped entries in the failed list (`classifyReplayError`).
 - [x] Allow edit and delete of expenses, income and transfers while offline: the API layer queues them (`editOrQueueOffline`, `deleteOrQueueOffline`), the stores update optimistically, and queued changes are re-applied after every refresh and when a cached month is opened.
@@ -206,11 +208,9 @@ Separate "who is the user" (needed to open the app and queue entries) from "is t
 - [x] Keep the "N changes waiting to sync" indicator prominent and make sync-on-open prompt. The existing banner counts every queued change, and replay still runs on launch, on return to the foreground and when the network returns.
 - [x] Unit tests for the queue: merging, ordering, conflicts, retry and discard (`tests/offline-queue.test.mjs`). The IndexedDB and replay code itself is covered only by source-level checks.
 - [x] Manual test on a real device (the owner's iPhone): passed.
-**Phase 3: Wishlist and Tags offline (with items 1 and 2)**
-- [ ] Add wishlist items and tags to `/api/bootstrap` and the offline snapshot. Bump the snapshot version and decide how old caches are handled (the simple option discards them and refetches when online).
-- [ ] Queue wishlist and tag create, edit and delete through the generalized queue.
+**Phase 3** (offline support for the Wishlist) moved into item 1, where it is part of the feature. The number is kept so Phase 4 keeps its name.
 
-**Phase 4: visible sync status (small, independent of Phase 3)**
+**Phase 4: visible sync status (small)**
 Decided 2026-11-23. Make the offline, syncing and synced states visible without opening anything.
 - [x] Add a shared composable that turns the existing state in `useAppData` (`isOffline`, `syncing`, `pendingSyncCount`, `failedSyncCount`) into one status, so the chip, the profile page and the top banner cannot disagree. Offline: grey. Online with changes waiting or syncing: blue. Online and nothing waiting: green. Failed changes: amber, a fourth state so green never hides something that needs action.
 - [x] In the top right of the app, put a small colored chip (`UChip`, a plain dot with no icon) on the profile avatar in `AppHeader.vue`, with an accessible label and tooltip that state the status in words.
