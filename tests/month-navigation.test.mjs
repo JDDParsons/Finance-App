@@ -49,10 +49,15 @@ test('the month picker is a heading over labelled previous and next buttons', as
   assert.doesNotMatch(picker, /UPopover|MONTHS_ABBR/)
 })
 
-test('the month shares its row with the profile avatar', async () => {
+test('the avatar is in the navigation, not at the top of the page', async () => {
   const picker = await read('app/components/MonthSelector.vue')
 
-  assert.match(picker, /<\/h2>\s*<\/div>\s*<ProfileAvatar \/>/)
+  assert.doesNotMatch(picker, /ProfileAvatar/)
+  for (const page of ['cashflow/reports', 'profile/index', 'settings/index', 'settings/accounts', 'settings/entities', 'settings/tags']) {
+    assert.doesNotMatch(await read(`app/pages/${page}.vue`), /ProfileAvatar/, page)
+  }
+  // The deprecated upload page is left as it was.
+  assert.match(await read('app/pages/upload/index.vue'), /ProfileAvatar/)
 })
 
 test('only the home page greets, inside the remaining card above the amount', async () => {
@@ -100,10 +105,13 @@ test('there is a way back from any month but the current one', () => {
   assert.deepEqual(currentMonthTarget({ year: 2025, month: 11 }, now), current)
 })
 
-test('the way back is a blue button between previous and next, with no warning', async () => {
+test('the way back is a white button between previous and next, with no warning', async () => {
   const picker = await read('app/components/MonthSelector.vue')
 
-  assert.match(picker, /color="info"[\s\S]*?:disabled="!current"\s+@click="select\(current\)"\s*>\s*Current month/)
+  assert.match(picker, /v-if="current"[\s\S]*?bg-white[\s\S]*?@click="select\(current\)"\s*>\s*Current month/)
+  // Both are left out, not greyed, when there is nowhere to go
+  assert.match(picker, /v-if="next"[\s\S]*?first:ml-auto[\s\S]*?@click="select\(next\)"/)
+  assert.doesNotMatch(picker, /:disabled="!(current|next)"/)
   assert.doesNotMatch(picker, /yellow|exclamation-triangle/)
   for (const page of ['home', 'budgets/index', 'budgets/[id]', 'budgets/create', 'cashflow/index', 'savings/index']) {
     assert.doesNotMatch(await read(`app/pages/${page}.vue`), /OtherMonthBanner/, page)

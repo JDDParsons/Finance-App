@@ -237,7 +237,6 @@ function setExpanded(id: string, isExpanded: boolean) {
           aria-label="Back to cash flow"
         />
         <h1 class="min-w-0 flex-1 truncate text-2xl font-extrabold leading-tight tracking-tight text-highlighted">Cash-flow summary</h1>
-        <ProfileAvatar />
       </div>
 
       <!-- Dates and filters -->

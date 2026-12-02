@@ -1,20 +1,20 @@
 <template>
   <nav class="fixed bottom-0 left-0 right-0 border-t border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900 pb-safe">
     <div class="flex justify-around items-center h-[4.25rem]">
-      <!-- Left two nav items -->
+      <!-- Left nav items -->
       <NuxtLink
         v-for="item in leftNav"
         :key="item.label"
         :to="item.to"
-        class="flex flex-col items-center gap-1 text-gray-500 flex-1"
+        class="flex min-w-0 flex-1 flex-col items-center gap-1 text-gray-500"
         active-class="text-primary-500"
       >
         <UIcon :name="item.icon" class="w-6 h-6" />
-        <span class="text-xs">{{ item.label }}</span>
+        <span class="text-[11px]">{{ item.label }}</span>
       </NuxtLink>
 
-      <!-- Center FAB -->
-      <div class="flex-1 flex justify-center">
+      <!-- Center FAB, in a slot as wide as the button so it clears its neighbours -->
+      <div class="flex w-16 shrink-0 justify-center">
         <button
           class="fab -mt-7 flex size-16 items-center justify-center rounded-full border-4 border-white bg-primary-500 shadow-lg shadow-green-600/30 transition-transform hover:bg-primary-600 dark:border-gray-900"
           :class="{ 'fab--pressing': isPressing }"
@@ -33,16 +33,38 @@
         </button>
       </div>
 
-      <!-- Right two nav items -->
+      <!-- Right nav items -->
       <NuxtLink
         v-for="item in rightNav"
         :key="item.label"
         :to="item.to"
-        class="flex flex-col items-center gap-1 text-gray-500 flex-1"
+        class="flex min-w-0 flex-1 flex-col items-center gap-1 text-gray-500"
         active-class="text-primary-500"
       >
         <UIcon :name="item.icon" class="w-6 h-6" />
-        <span class="text-xs">{{ item.label }}</span>
+        <span class="text-[11px]">{{ item.label }}</span>
+      </NuxtLink>
+
+      <!-- Not available yet: not a link, and faded -->
+      <div
+        class="flex min-w-0 flex-1 cursor-not-allowed flex-col items-center gap-1 text-gray-500 opacity-40"
+        aria-disabled="true"
+        title="Coming soon"
+        data-nav-disabled
+      >
+        <UIcon name="fa7-solid:gift" class="w-6 h-6" />
+        <span class="text-[11px]">Wishlist</span>
+      </div>
+
+      <!-- The profile icon, with the sync status dot, on the far right -->
+      <NuxtLink
+        to="/profile"
+        class="flex min-w-0 flex-1 flex-col items-center gap-1 text-gray-500"
+        active-class="text-primary-500"
+        :aria-label="`Profile. ${syncStatus.label}`"
+      >
+        <ProfileAvatar nav icon />
+        <span class="text-[11px]">Profile</span>
       </NuxtLink>
     </div>
   </nav>
@@ -51,13 +73,15 @@
 <script setup lang="ts">
 const route = useRoute()
 
+const syncStatus = useSyncStatus()
+
 const leftNav = [
   { label: 'Home', icon: 'heroicons:home-solid', to: '/home' },
   { label: 'Budgets', icon: 'heroicons:rectangle-stack-solid', to: '/budgets' },
+  { label: 'Cashflow', icon: 'heroicons-solid:arrows-right-left', to: '/cashflow' },
 ]
 
 const rightNav = [
-  { label: 'Cashflow', icon: 'heroicons-solid:arrows-right-left', to: '/cashflow' },
   { label: 'Savings', icon: 'streamline-flex:decent-work-and-economic-growth-solid', to: '/savings' },
 ]
 
