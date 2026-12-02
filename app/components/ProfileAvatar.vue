@@ -8,6 +8,8 @@ const { profile } = storeToRefs(profileStore)
 const props = defineProps<{
   // The smaller avatar of a nav item, which is itself the link to the profile
   nav?: boolean
+  // A profile icon in place of the picture, still with the sync status dot
+  icon?: boolean
 }>()
 
 const syncStatus = useSyncStatus()
@@ -28,8 +30,10 @@ const profileInitial = computed(() => {
     inset
     :ui="{ base: syncStatus.state === 'syncing' ? syncingDotClass : '' }"
   >
+    <UIcon v-if="props.icon" name="fa7-solid:user" class="block h-6 w-6" aria-hidden="true" />
     <component
       :is="props.nav ? 'span' : resolveComponent('NuxtLink')"
+      v-else
       v-bind="props.nav ? {} : { to: '/profile' }"
       class="inline-flex items-center justify-center overflow-hidden rounded-full ring-1 ring-gray-200 transition-opacity hover:opacity-90 dark:ring-gray-700"
       :class="props.nav ? 'h-6 w-6' : 'h-9 w-9'"

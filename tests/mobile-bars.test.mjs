@@ -61,10 +61,18 @@ test('the bottom nav puts cashflow left of the add button, then savings, a disab
 
   assert.deepEqual(labels, ['Home', 'Budgets', 'Cashflow', 'Savings'])
   // Left items, the add button, right items, then wishlist and profile
-  assert.match(nav, /v-for="item in leftNav"[\s\S]*aria-label="Add transaction"[\s\S]*v-for="item in rightNav"[\s\S]*Wishlist[\s\S]*<ProfileAvatar nav \/>[\s\S]*Profile<\/span>\s*<\/NuxtLink>\s*<\/div>\s*<\/nav>/)
+  assert.match(nav, /v-for="item in leftNav"[\s\S]*aria-label="Add transaction"[\s\S]*v-for="item in rightNav"[\s\S]*Wishlist[\s\S]*<ProfileAvatar nav icon \/>[\s\S]*Profile<\/span>\s*<\/NuxtLink>\s*<\/div>\s*<\/nav>/)
   // Wishlist is coming soon: a gift icon, faded, with no link
   assert.match(nav, /<div\s+class="[^"]*opacity-40[^"]*"\s+aria-disabled="true"[\s\S]*?name="fa7-solid:gift"[\s\S]*?Wishlist/)
   assert.doesNotMatch(nav, /to="\/wishlist"|to: '\/wishlist'/)
+})
+
+test('the bottom nav shows a profile icon, with the sync dot, instead of the picture', async () => {
+  const avatar = await read('app/components/ProfileAvatar.vue')
+
+  assert.match(avatar, /<UIcon v-if="props\.icon" name="fa7-solid:user"/)
+  assert.match(avatar, /<UChip[\s\S]*:color="syncStatus\.color"[\s\S]*<UIcon v-if="props\.icon"/)
+  assert.doesNotMatch(await read('app/components/BottomNav.vue'), /<ProfileAvatar nav \/>/)
 })
 
 test('the side nav has the same wishlist and profile items for desktop', async () => {

@@ -177,14 +177,17 @@ function holly() {
     [201, 50, -128, 40, LEAF_DARK], [204, 38, -52, 38, LEAF],
   ] as const
   const berry = (x: number, y: number, fill: string) => circle(x, y, 7.5, fill) + circle(x - 2.3, y - 2.5, 2, WHITE, 0.75)
-  return leaves.map(([x, y, angle, length, fill]) => hollyLeaf(x, y, length, angle, fill)).join('')
+  // The bare stem below the first leaves is left out, and the sprig sits lower in the
+  // box, so the picture is shorter and its top leaf stays clear of the panel's top.
+  return '<g transform="translate(0 20)">' + leaves.map(([x, y, angle, length, fill]) => hollyLeaf(x, y, length, angle, fill)).join('')
     + hollyLeaf(201, 24, 34, -92, LEAF)
-    + wood('M210 140Q196 104 203 64Q209 36 201 12', 4.5)
+    + wood('M206 120Q197 104 203 64Q209 36 201 12', 4.5)
     + wood('M202 66Q196 66 193 69', 2) + wood('M203 64Q207 60 207 57', 2) + wood('M202 66Q200 62 198 59', 2)
     + berry(192, 71, '#ff2222') + berry(207, 56, '#ff0f0f') + berry(197, 57, '#ff2a2a') + berry(188, 62, '#e00000')
     // A second cluster at the top, where the stem crosses the top leaf
     + wood('M203 36Q198 34 195 36', 1.8) + wood('M203 34Q208 32 209 29', 1.8) + wood('M202 28Q199 24 198 22', 1.8)
     + berry(193, 38, '#ff1a1a') + berry(209, 28, '#ff0f0f') + berry(197, 21, '#ff2a2a') + berry(205, 40, '#e00000') + berry(204, 22, '#ff2222')
+    + '</g>'
 }
 
 const ART: Record<string, () => string> = {

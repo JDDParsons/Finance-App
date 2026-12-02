@@ -56,14 +56,14 @@
         <span class="text-[11px]">Wishlist</span>
       </div>
 
-      <!-- The profile, with the sync status dot, on the far right -->
+      <!-- The profile icon, with the sync status dot, on the far right -->
       <NuxtLink
         to="/profile"
         class="flex min-w-0 flex-1 flex-col items-center gap-1 text-gray-500"
         active-class="text-primary-500"
         :aria-label="`Profile. ${syncStatus.label}`"
       >
-        <ProfileAvatar nav />
+        <ProfileAvatar nav icon />
         <span class="text-[11px]">Profile</span>
       </NuxtLink>
     </div>

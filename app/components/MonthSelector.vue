@@ -87,12 +87,12 @@ async function select(target: Month | null) {
       :style="{ background: `linear-gradient(135deg, ${theme.from}, ${theme.to})` }"
       aria-hidden="true"
     />
-    <!-- The plant is not clipped to the panel: it reaches past its right and bottom edge, and stays below the top,
+    <!-- The plant is not clipped to the panel: it reaches past its top and right edge,
          with a shadow. The shadow is an SVG filter, as iOS can cut a CSS one off in a
          visible rectangle. The text and buttons below are above it. -->
     <svg
       :key="shown.month"
-      class="month-plant pointer-events-none absolute bottom-[-10%] right-[2px] h-full w-full overflow-visible"
+      class="month-plant pointer-events-none absolute bottom-0 right-[2px] h-[108%] w-full overflow-visible"
       viewBox="0 0 240 140"
       preserveAspectRatio="xMaxYMax meet"
       aria-hidden="true"
