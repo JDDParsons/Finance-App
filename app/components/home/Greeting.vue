@@ -21,7 +21,8 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div class="flex min-w-0 items-center gap-2.5">
+  <!-- Neutral colours, not the card's green or orange -->
+  <div class="flex min-w-0 items-center gap-2.5 text-gray-900 dark:text-gray-100">
     <UIcon
       :name="isDaytime(now) ? 'heroicons:sun' : 'heroicons:moon'"
       class="size-8 shrink-0"
@@ -32,7 +33,7 @@ onUnmounted(() => {
       <p class="truncate text-base font-semibold leading-tight sm:text-lg">
         {{ greetingFor(now) }}<template v-if="firstName">, <span class="font-extrabold">{{ firstName }}</span></template>
       </p>
-      <p class="truncate text-xs opacity-75">{{ formatLongDate(now) }}</p>
+      <p class="truncate text-xs text-gray-500 dark:text-gray-400">{{ formatLongDate(now) }}</p>
     </div>
   </div>
 </template>

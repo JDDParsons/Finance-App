@@ -23,19 +23,17 @@ const overspent = computed(() => !props.loading && remaining.value.isOverspent)
       ? 'text-orange-600 shadow-orange-600/20 ring-orange-500/20 dark:text-orange-400 dark:ring-orange-400/25'
       : 'text-green-700 shadow-emerald-600/20 ring-green-600/15 dark:text-green-400 dark:ring-green-400/20'"
   >
-    <!-- A soft tint behind the tree. A gradient over the whole card, because iOS
+    <!-- A faint tint behind the tree. A gradient over the whole card, because iOS
          can cut a blur filter off in a visible rectangle. -->
     <div
       class="pointer-events-none absolute inset-0 -z-10"
       :class="overspent
-        ? 'bg-[radial-gradient(circle_at_15%_100%,rgb(249_115_22/0.14),transparent_55%)]'
-        : 'bg-[radial-gradient(circle_at_15%_100%,rgb(34_197_94/0.16),transparent_55%)]'"
+        ? 'bg-[radial-gradient(circle_at_15%_100%,rgb(249_115_22/0.08),transparent_55%)]'
+        : 'bg-[radial-gradient(circle_at_15%_100%,rgb(34_197_94/0.09),transparent_55%)]'"
     />
     <!-- Small enough to stay out from behind the text, which it would hide -->
-    <HomeMoneyTree
-      class="pointer-events-none absolute bottom-0 left-2 -z-10 h-28 max-[359px]:h-20"
-      :class="overspent ? 'text-orange-500 dark:text-orange-400' : 'text-green-600 dark:text-green-500'"
-    />
+    <!-- Drawn in the card's own text colour, so it matches the amount beside it -->
+    <HomeMoneyTree class="pointer-events-none absolute bottom-0 left-2 -z-10 h-28 max-[359px]:h-20" />
 
     <!-- Above the tree, so it can use the full width -->
     <HomeGreeting class="mb-3" :first-name="firstName" />

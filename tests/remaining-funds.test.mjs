@@ -82,6 +82,12 @@ test('the remaining card is green on white, with the tree on the left and the am
   assert.match(card, /<HomeMoneyTree\s+class="[^"]*\bleft-2\b/)
   assert.doesNotMatch(card, /<HomeMoneyTree\s+class="[^"]*\bright-2\b/)
   assert.match(card, /pl-28 text-right/)
-  // The greeting no longer uses colours meant for a dark card
+  // The greeting no longer uses colours meant for a dark card, and is neutral, not green
   assert.doesNotMatch(greeting, /text-white|amber-200|indigo-100/)
+  assert.match(greeting, /text-gray-900 dark:text-gray-100/)
+  assert.match(greeting, /text-gray-500 dark:text-gray-400">\{\{ formatLongDate/)
+  // The tree takes the card's text colour, so it matches the amount beside it
+  assert.doesNotMatch(card, /<HomeMoneyTree[^>]*text-(green|orange)/)
+  // A faint tint behind the tree
+  assert.match(card, /rgb\(34_197_94\/0\.09\)/)
 })
