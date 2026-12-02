@@ -206,6 +206,9 @@ watch(() => route.path, async (newPath, oldPath) => {
       v-if="isAuthenticated && transactionModal.isOpen"
       :initial-date="transactionModal.initialDate"
       :initial-budget-id="transactionModal.initialBudgetId"
+      :initial-entity="transactionModal.initialEntity"
+      :initial-amount="transactionModal.initialAmount"
+      :initial-no-budget="transactionModal.initialNoBudget"
       @closed="transactionModal.close()"
     />
     <SuccessOverlay />

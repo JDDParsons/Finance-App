@@ -76,3 +76,21 @@ test('the wishlist is loaded and saved with the rest of the app data', () => {
   assert.match(data, /'addItem', 'updateItem', 'removeItem'/)
   assert.match(data, /\[accountsStore, financeStore, wishlistStore\]/)
 })
+
+test('marking an item bought offers an expense with its name and amount and no budget', () => {
+  const page = read('app/pages/wishlist/index.vue')
+  assert.match(page, /@bought="askBought\(item\)"/)
+  assert.match(page, /Record this as an expense\?/)
+  // Declining records nothing; only a yes opens the form
+  assert.match(page, /if \(saved && record\) \{\s*transactionModal\.openPrefilled\(\{ entity: item\.name, amount: String\(item\.amount\) \}\)/)
+
+  const store = read('app/stores/transactionCreateModal.ts')
+  assert.match(store, /function openPrefilled[\s\S]*initialNoBudget\.value = true/)
+  assert.match(store, /function close\(\)[\s\S]*initialEntity\.value = null[\s\S]*initialAmount\.value = null[\s\S]*initialNoBudget\.value = false/)
+
+  const modal = read('app/components/cashflow/CreateModal.vue')
+  assert.match(modal, /const prefilledNoBudget = !initialBudget && !!props\.initialNoBudget/)
+  assert.match(modal, /noBudget\.value = prefilledNoBudget/)
+  assert.match(modal, /if \(prefilledNoBudget\) transactionView\.selectType\('expense'\)/)
+  assert.match(read('app/app.vue'), /:initial-no-budget="transactionModal\.initialNoBudget"/)
+})

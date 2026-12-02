@@ -55,8 +55,32 @@ async function setStatus(item: WishlistItem, status: WishlistStatus) {
   actionError.value = null
   try {
     await store.updateItem(item.id, { status })
+    return true
   } catch (e: any) {
     actionError.value = e?.data?.statusMessage || e?.message || 'Could not change the item.'
+    return false
+  }
+}
+
+// Marking an item bought offers to record it as an expense. Nothing is recorded
+// unless the user says yes, and then through the usual expense form, which they check
+// and save, with the name as the payee, the amount and no budget.
+const transactionModal = useTransactionCreateModalStore()
+const boughtItem = ref<WishlistItem | null>(null)
+const askOpen = ref(false)
+
+function askBought(item: WishlistItem) {
+  boughtItem.value = item
+  askOpen.value = true
+}
+
+async function confirmBought(record: boolean) {
+  const item = boughtItem.value
+  askOpen.value = false
+  if (!item) return
+  const saved = await setStatus(item, 'bought')
+  if (saved && record) {
+    transactionModal.openPrefilled({ entity: item.name, amount: String(item.amount) })
   }
 }
 </script>
@@ -108,7 +132,7 @@ async function setStatus(item: WishlistItem, status: WishlistStatus) {
               :item="item"
               :figures="figuresFor(item)"
               @edit="openEdit(item)"
-              @bought="setStatus(item, 'bought')"
+              @bought="askBought(item)"
               @drop="setStatus(item, 'dropped')"
               @restore="setStatus(item, 'considering')"
             />
@@ -130,5 +154,26 @@ async function setStatus(item: WishlistItem, status: WishlistStatus) {
     </UContainer>
 
     <WishlistItemSheet v-model:open="sheetOpen" :item="editing" />
+
+    <UModal v-model:open="askOpen">
+      <template #content>
+        <div class="space-y-4 p-6">
+          <h2 class="text-xl font-extrabold">Record this as an expense?</h2>
+          <p class="text-sm text-muted">
+            "{{ boughtItem?.name }}" will be marked as bought. You can also add it as an expense
+            with no budget, with its name and amount filled in. You check it before it is saved.
+          </p>
+          <div class="flex flex-col gap-2">
+            <UButton size="lg" class="justify-center" @click="confirmBought(true)">Yes, add the expense</UButton>
+            <UButton color="neutral" variant="outline" size="lg" class="justify-center" @click="confirmBought(false)">
+              No, just mark it bought
+            </UButton>
+            <UButton color="neutral" variant="ghost" size="lg" class="justify-center" @click="askOpen = false">
+              Cancel
+            </UButton>
+          </div>
+        </div>
+      </template>
+    </UModal>
   </div>
 </template>
