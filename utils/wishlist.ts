@@ -82,9 +82,18 @@ export function validateWishlistCreate(body: Record<string, unknown>): WishlistV
   if (!icon.ok) return icon
   const visibility = body.visibility === undefined ? 'household' : body.visibility
   if (!isWishlistVisibility(visibility)) return { ok: false, error: 'The visibility is not valid.' }
+  // A create that was queued offline and then edited (marked bought, say) carries its status
+  if (body.status !== undefined && !isWishlistStatus(body.status)) return { ok: false, error: 'The status is not valid.' }
   return {
     ok: true,
-    value: { name: name.value, amount: amount.value, color, icon: icon.value, visibility },
+    value: {
+      name: name.value,
+      amount: amount.value,
+      color,
+      icon: icon.value,
+      visibility,
+      ...(body.status !== undefined ? { status: body.status as WishlistStatus } : {}),
+    },
   }
 }
 

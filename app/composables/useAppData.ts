@@ -16,6 +16,7 @@ import {
   markOfflineFailedInSnapshots,
   reconcileOfflineSnapshots,
   saveOfflineMonthSnapshot,
+  SNAPSHOT_VERSION,
 } from '~/utils/offlineFinanceCache.client'
 
 // Months kept on the device for offline use: the current month and the two before it.
@@ -91,7 +92,7 @@ export function useAppData() {
   function buildSnapshot(): OfflineFinanceSnapshot | null {
     if (!activeUserId.value || !profileStore.profile) return null
     const snapshot: OfflineFinanceSnapshot = {
-      cacheVersion: 1,
+      cacheVersion: SNAPSHOT_VERSION,
       schemaVersion: 1,
       userId: activeUserId.value,
       syncedAt: lastSyncedAt.value ?? new Date().toISOString(),
@@ -113,7 +114,11 @@ export function useAppData() {
     const operations = await getOfflineOperations(activeUserId.value)
     pendingSyncCount.value = operations.filter(operation => operation.status === 'pending').length
     failedSyncCount.value = operations.filter(operation => operation.status === 'failed').length
-    if (restoreRows) operations.forEach(financeStore.restoreOfflineOperation)
+    if (restoreRows) {
+      operations.forEach(operation => (operation.entity === 'wishlist'
+        ? wishlistStore.restoreOfflineOperation(operation)
+        : financeStore.restoreOfflineOperation(operation)))
+    }
   }
 
   // The server rejected the login, or there is none. Unsynced changes are kept:
@@ -137,15 +142,20 @@ export function useAppData() {
     try {
       const results = await replayOfflineOperations(activeUserId.value, retryFailed)
       for (const { operation, row, error } of results) {
+        // Wishlist items are not in the month lists, so they have their own store
+        const isWishlist = operation.entity === 'wishlist'
+        const entity = isWishlist ? 'wishlist' : undefined
         if (error) {
-          financeStore.markOfflineOperationFailed(operation, error)
-          await markOfflineFailedInSnapshots(activeUserId.value, operation.targetId, error)
+          if (isWishlist) wishlistStore.markOfflineOperationFailed(operation, error)
+          else financeStore.markOfflineOperationFailed(operation, error)
+          await markOfflineFailedInSnapshots(activeUserId.value, operation.targetId, error, entity)
         } else if (row) {
-          financeStore.reconcileOfflineOperation(operation, row)
-          await reconcileOfflineSnapshots(activeUserId.value, operation.targetId, row)
+          if (isWishlist) wishlistStore.reconcileOfflineOperation(operation, row)
+          else financeStore.reconcileOfflineOperation(operation, row)
+          await reconcileOfflineSnapshots(activeUserId.value, operation.targetId, row, entity)
         } else {
           // A delete went through (or the row was already gone).
-          await reconcileOfflineSnapshots(activeUserId.value, operation.targetId)
+          await reconcileOfflineSnapshots(activeUserId.value, operation.targetId, undefined, entity)
         }
       }
       await refreshOutboxState()
@@ -167,9 +177,15 @@ export function useAppData() {
     const discarded = await discardFailedOfflineOperations(activeUserId.value)
     // A discarded create never existed on the server, so its row just goes away.
     const creates = discarded.filter(operation => operation.action === 'create')
-    financeStore.removeOfflineCreates(creates.map(operation => operation.id))
+    financeStore.removeOfflineCreates(creates.filter(operation => operation.entity !== 'wishlist').map(operation => operation.id))
+    wishlistStore.removeOfflineCreates(creates.filter(operation => operation.entity === 'wishlist').map(operation => operation.id))
     for (const operation of creates) {
-      await reconcileOfflineSnapshots(activeUserId.value, operation.id)
+      await reconcileOfflineSnapshots(
+        activeUserId.value,
+        operation.id,
+        undefined,
+        operation.entity === 'wishlist' ? 'wishlist' : undefined
+      )
     }
     await refreshOutboxState()
     await persist()
@@ -251,7 +267,7 @@ export function useAppData() {
         if (!force && existing && Date.now() - Date.parse(existing.syncedAt) < PRECACHE_MAX_AGE_MS) continue
         const payload = await getBootstrap(year, month)
         if (activeUserId.value !== userId || payload.userId !== userId) return
-        await saveOfflineMonthSnapshot({ ...payload, cacheVersion: 1 })
+        await saveOfflineMonthSnapshot({ ...payload, cacheVersion: SNAPSHOT_VERSION })
       }
     } catch {
       // Ignored on purpose, see above.

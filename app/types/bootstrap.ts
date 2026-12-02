@@ -36,5 +36,6 @@ export interface BootstrapResponse {
 }
 
 export interface OfflineFinanceSnapshot extends BootstrapResponse {
-  cacheVersion: 1
+  // Version 2 added the wishlist. Snapshots saved by version 1 are discarded and fetched again.
+  cacheVersion: 2
 }

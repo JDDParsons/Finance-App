@@ -19,7 +19,12 @@ import {
   getOfflineOperations,
   putOfflineOperation,
 } from './offlineFinanceCache.client'
-import { buildOptimisticEdit, buildOptimisticRow } from '../../utils/offlineRows'
+import {
+  buildOptimisticEdit,
+  buildOptimisticRow,
+  buildOptimisticWishlistEdit,
+  buildOptimisticWishlistRow,
+} from '../../utils/offlineRows'
 import {
   classifyReplayError,
   hasQueuedOperation,
@@ -31,6 +36,7 @@ const ENDPOINTS: Record<OfflineEntity, string> = {
   expense: '/api/hits',
   income: '/api/income',
   transfer: '/api/transfers',
+  wishlist: '/api/wishlist',
 }
 
 function notifyOutboxChanged() {
@@ -83,7 +89,9 @@ export async function createOrQueueOffline(
       error: null,
     })
     notifyOutboxChanged()
-    return buildOptimisticRow(entity, operationId, userId, payload)
+    return entity === 'wishlist'
+      ? buildOptimisticWishlistRow(operationId, userId, payload)
+      : buildOptimisticRow(entity, operationId, userId, payload)
   }
 }
 
@@ -105,7 +113,9 @@ export async function editOrQueueOffline(
     await applyChange(planEdit(queue, {
       id: crypto.randomUUID(), userId, entity, targetId, payload, now: new Date().toISOString(),
     }))
-    return buildOptimisticEdit(entity, existing, userId, targetId, payload)
+    return entity === 'wishlist'
+      ? buildOptimisticWishlistEdit(existing, userId, targetId, payload)
+      : buildOptimisticEdit(entity, existing, userId, targetId, payload)
   }
 
   if (hasQueuedOperation(await getOfflineOperations(userId), entity, targetId)) return queueEdit()

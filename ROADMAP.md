@@ -8,7 +8,7 @@ Planned features in priority order, highest first. Started 2026-11-18. This is a
 
 | # | Feature | Status | Builds on |
 | --- | --- | --- | --- |
-| 1 | Wishlist (savings impact planner) | Design agreed, not started | Savings totals (income minus expenses) |
+| 1 | Wishlist (savings impact planner) | Built (page, figures, offline, mark bought); needs the migration run against a test database and a device check | Savings totals (income minus expenses) |
 | 2 | Tags (replaces secondary budgets) | Built: data layer, entering/editing tags on expenses, and tag management in Settings; device check pending | Expenses (budget hits), offline outbox |
 | 3 | Recurring transactions | Not started | Idempotent creates, Vercel cron |
 | 4 | Activity history | Not started (needs definition) | `user_id` on budget hits |
@@ -55,12 +55,13 @@ Status values: Not started, In progress, Shipped, Dropped.
 **Data model (not yet built; wishlist items have no tags and share nothing with the tags tables):** one household-scoped table in the `finance-app` schema (for example `Wishlist_Item`: id, household_id, name, amount, color, icon, status, visibility, created_by, created_at) with RLS added by a forward migration. Household items follow the existing household policies (`get_user_household_id()`); personal items additionally require `created_by = auth.uid()` for every operation, so other members can neither read nor change them. Wishlist data is added to `/api/bootstrap` and the offline snapshot (see the offline decision above). Reads and writes go through the usual path: composable in `app/composables/api/`, server route, helper in `server/utils/supabase/`. Calculations can live in a pure `utils/` module with tests, like `savingsTotals.ts`.
 
 **Offline work (part of this feature; it builds on the queue described in item 6)**
-- [ ] Add wishlist items to `/api/bootstrap` and the offline snapshot. Bump the snapshot version and decide how old caches are handled (the simple option discards them and refetches when online).
-- [ ] Queue wishlist create, edit and delete through the generalized queue, with client-generated ids like expenses use.
-- [ ] Decide and apply the replay conflict rule (see the open question below).
+- [x] Add wishlist items to `/api/bootstrap` and the offline snapshot. The snapshot version is now 2, and snapshots saved by version 1 are discarded and fetched again when online. The outbox is a separate store and is kept.
+- [x] Queue wishlist create, edit and delete through the generalized queue (`wishlist` entity, `/api/wishlist`), with client-generated ids like expenses use. A create that is edited before it syncs carries the edit, including its status.
+- [x] Replay conflict rule decided (2026-12-02): the same as for transactions. Last write wins, a delete beats an edit, an edit of an item deleted elsewhere is dropped to the failed list, and deleting a missing item succeeds.
+- [ ] Check offline create, edit, delete and replay on a real device.
 
 **Open questions**
-- Replaying queued edits and deletes needs a conflict rule (for example, an item deleted by someone else while the change was queued). Decide that when this offline work is built.
+- None open. The replay conflict rule is decided above.
 
 ## 2. Tags (replaces "secondary budgets")
 

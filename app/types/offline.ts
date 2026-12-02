@@ -1,4 +1,4 @@
-export type OfflineEntity = 'expense' | 'income' | 'transfer'
+export type OfflineEntity = 'expense' | 'income' | 'transfer' | 'wishlist'
 export type OfflineAction = 'create' | 'edit' | 'delete'
 
 /**

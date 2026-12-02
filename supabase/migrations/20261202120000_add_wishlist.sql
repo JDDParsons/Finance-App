@@ -115,7 +115,8 @@ CREATE FUNCTION "finance-app"."create_wishlist_item_idempotent"(
   "item_amount" numeric,
   "item_color" text,
   "item_icon" text,
-  "item_visibility" text
+  "item_visibility" text,
+  "item_status" text DEFAULT 'considering'
 )
 RETURNS jsonb
 LANGUAGE plpgsql
@@ -128,7 +129,10 @@ DECLARE
   existing_item "finance-app"."Wishlist_Item"%ROWTYPE;
   created_item "finance-app"."Wishlist_Item"%ROWTYPE;
 BEGIN
-  IF operation_id IS NULL OR item_visibility NOT IN ('household', 'personal') THEN
+  IF operation_id IS NULL
+    OR item_visibility NOT IN ('household', 'personal')
+    OR item_status NOT IN ('considering', 'bought', 'dropped')
+  THEN
     RAISE EXCEPTION USING ERRCODE = '22023', MESSAGE = 'Invalid wishlist operation.';
   END IF;
 
@@ -149,10 +153,10 @@ BEGIN
   IF NOT FOUND THEN
     INSERT INTO "finance-app"."Wishlist_Item" (
       "id", "client_operation_id", "household_id", "name", "amount", "color", "icon",
-      "visibility", "created_by"
+      "visibility", "status", "created_by"
     ) VALUES (
       operation_id, operation_id, current_household_id, btrim(item_name), item_amount, item_color,
-      item_icon, item_visibility, current_user_id
+      item_icon, item_visibility, item_status, current_user_id
     )
     ON CONFLICT ("household_id", "client_operation_id")
       WHERE "client_operation_id" IS NOT NULL
@@ -180,8 +184,8 @@ END;
 $$;
 
 REVOKE ALL ON FUNCTION "finance-app"."create_wishlist_item_idempotent"(
-  uuid, text, numeric, text, text, text
+  uuid, text, numeric, text, text, text, text
 ) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION "finance-app"."create_wishlist_item_idempotent"(
-  uuid, text, numeric, text, text, text
+  uuid, text, numeric, text, text, text, text
 ) TO authenticated;

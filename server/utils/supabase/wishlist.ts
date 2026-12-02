@@ -46,6 +46,7 @@ export async function createWishlistItemIdempotent(
     item_color: item.color,
     item_icon: item.icon,
     item_visibility: item.visibility,
+    item_status: item.status ?? 'considering',
   })
   if (error) throwWishlistError(error)
   return toItem(data)
