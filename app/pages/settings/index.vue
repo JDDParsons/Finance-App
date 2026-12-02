@@ -36,7 +36,6 @@ function goBack() {
     <UContainer class="pt-page-top pb-6">
       <div class="mb-4 flex items-center justify-between">
         <UButton icon="heroicons-solid:arrow-left" color="neutral" variant="ghost" aria-label="Go back" @click="goBack" />
-        <UColorModeSwitch />
       </div>
 
       <h1 class="mb-4 text-center text-2xl font-bold">Settings</h1>

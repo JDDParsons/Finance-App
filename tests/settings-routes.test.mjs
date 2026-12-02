@@ -24,12 +24,16 @@ test('the profile page links to settings and no longer wraps the accounts page',
   const profile = await read('app/pages/profile/index.vue')
   assert.match(profile, /to="\/settings"/)
   assert.match(profile, /Sign out/)
-  assert.doesNotMatch(profile, /UColorModeSwitch/)
   assert.doesNotMatch(profile, /AccountsPage/)
 })
 
-test('the light/dark switch lives in settings, and accounts no longer shows the profile', async () => {
-  assert.match(await read('app/pages/settings/index.vue'), /UColorModeSwitch/)
+test('the light/dark switch is on the profile page beside the settings icon, not in settings', async () => {
+  const profile = await read('app/pages/profile/index.vue')
+  assert.match(profile, /<UColorModeSwitch \/>\s*<UButton to="\/settings"/)
+  assert.doesNotMatch(await read('app/pages/settings/index.vue'), /UColorModeSwitch/)
+})
+
+test('accounts does not show the profile or the light/dark switch', async () => {
   const accounts = await read('app/pages/settings/accounts.vue')
   assert.doesNotMatch(accounts, /UColorModeSwitch|useSignOut|useProfileStore/)
 })

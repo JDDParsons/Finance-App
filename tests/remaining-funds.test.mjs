@@ -66,3 +66,28 @@ test('the figures and tree stay still for reduced motion', async () => {
   assert.match(countUp, /prefers-reduced-motion: reduce/)
   assert.match(tree, /@media \(prefers-reduced-motion: no-preference\) \{/)
 })
+
+test('the remaining card is green on white, with the tree on the left and the amount on the right', async () => {
+  const card = await readFile(new URL('../app/components/home/RemainingCard.vue', import.meta.url), 'utf8')
+  const greeting = await readFile(new URL('../app/components/home/Greeting.vue', import.meta.url), 'utf8')
+
+  // White card, green text, and orange while overspent
+  assert.match(card, /bg-white[^"]*dark:bg-gray-900/)
+  // Not white in dark mode: a dark card, with lighter green or orange text
+  assert.match(card, /dark:text-orange-400/)
+  assert.match(card, /dark:text-green-400/)
+  assert.match(card, /text-orange-600[^']*'\s*:\s*'text-green-700/)
+  assert.doesNotMatch(card, /text-white|from-green-500|from-amber-500|bg-linear-to-br/)
+  // The tree is at the left edge and the text is kept clear of it on the left
+  assert.match(card, /<HomeMoneyTree\s+class="[^"]*\bleft-2\b/)
+  assert.doesNotMatch(card, /<HomeMoneyTree\s+class="[^"]*\bright-2\b/)
+  assert.match(card, /pl-28 text-right/)
+  // The greeting no longer uses colours meant for a dark card, and is neutral, not green
+  assert.doesNotMatch(greeting, /text-white|amber-200|indigo-100/)
+  assert.match(greeting, /text-gray-900 dark:text-gray-100/)
+  assert.match(greeting, /text-gray-500 dark:text-gray-400">\{\{ formatLongDate/)
+  // The tree takes the card's text colour, so it matches the amount beside it
+  assert.doesNotMatch(card, /<HomeMoneyTree[^>]*text-(green|orange)/)
+  // A faint tint behind the tree
+  assert.match(card, /rgb\(34_197_94\/0\.09\)/)
+})
