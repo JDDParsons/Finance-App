@@ -21,7 +21,7 @@ const theme = WISHLIST_THEME
       aria-hidden="true"
     >
       <svg
-        class="absolute right-[8.33%] top-1/2 h-[190%] w-1/3 -translate-y-1/2 opacity-35"
+        class="absolute right-[8.33%] top-1/2 h-[150%] w-1/3 -translate-y-1/2 opacity-35"
         :viewBox="GIFT_BACKDROP_BOX"
         preserveAspectRatio="xMidYMid meet"
       >
@@ -37,7 +37,7 @@ const theme = WISHLIST_THEME
     <!-- The gift again, crisp, reaching past the top and right edge of the panel, with a
          shadow. The text and button below are above it. -->
     <svg
-      class="wishlist-gift pointer-events-none absolute bottom-0 right-[2px] h-[108%] w-full overflow-visible"
+      class="wishlist-gift pointer-events-none absolute bottom-0 right-[2px] h-[84%] w-full overflow-visible"
       viewBox="0 0 240 140"
       preserveAspectRatio="xMaxYMax meet"
       aria-hidden="true"
@@ -55,7 +55,7 @@ const theme = WISHLIST_THEME
         Wishlist
       </h1>
       <p class="mt-0.5 max-w-[60%] text-sm font-medium text-white/90">
-        See what a purchase means for your savings
+        Plan for your next purchase
       </p>
     </div>
 
