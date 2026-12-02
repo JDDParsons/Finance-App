@@ -207,19 +207,19 @@ async function select(target: Month | null) {
   to { opacity: 1; }
 }
 
-/* One pass of light, then a pause, as on the cash flow summary's card but quicker:
-   the pass takes 2.4s instead of 4.8s, and the pause between passes is the same
-   3.2s. It is off the panel at rest, so nothing shows without the animation. */
+/* One pass of light, then a pause, as on the cash flow summary's card but much
+   quicker: the pass takes 1.2s instead of 4.8s, and the pause between passes is the
+   same 3.2s. It is off the panel at rest, so nothing shows without the animation. */
 .month-shimmer {
   background-image: linear-gradient(110deg, transparent 30%, rgb(255 255 255 / 0.2) 50%, transparent 70%);
   transform: translateX(-100%);
-  animation: month-shimmer 5.6s ease-in-out infinite;
+  animation: month-shimmer 4.4s ease-in-out infinite;
 }
 
 @keyframes month-shimmer {
   0% { transform: translateX(-100%); }
-  /* 2.4s of the 5.6s */
-  42.86%, 100% { transform: translateX(100%); }
+  /* 1.2s of the 4.4s */
+  27.27%, 100% { transform: translateX(100%); }
 }
 
 /* Like the money tree on Home: the plant grows in, then sways */
