@@ -94,3 +94,19 @@ test('marking an item bought offers an expense with its name and amount and no b
   assert.match(modal, /if \(prefilledNoBudget\) transactionView\.selectType\('expense'\)/)
   assert.match(read('app/app.vue'), /:initial-no-budget="transactionModal\.initialNoBudget"/)
 })
+
+test('the wishlist header has the same two rows as the month selector, so the panels are the same height', () => {
+  const header = read('app/components/wishlist/WishlistHeader.vue')
+  const picker = read('app/components/MonthSelector.vue')
+
+  // Same padding, heading style and a second row at the same gap, with a small button in it
+  assert.match(header, /rounded-3xl p-3\.5 text-white/)
+  assert.match(picker, /rounded-3xl p-3\.5 text-white/)
+  assert.match(header, /text-3xl font-extrabold leading-tight tracking-tight/)
+  assert.match(picker, /text-3xl font-extrabold leading-tight tracking-tight/)
+  assert.match(header, /relative mt-2 flex items-center/)
+  assert.match(picker, /relative mt-2 flex items-center/)
+  assert.match(header, /size="sm"/)
+  // The subtext stays on one line, so a narrow phone cannot make the panel taller
+  assert.match(header, /<p class="min-w-0 truncate/)
+})

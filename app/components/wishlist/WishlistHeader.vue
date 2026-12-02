@@ -50,27 +50,29 @@ const theme = WISHLIST_THEME
       <g filter="url(#wishlist-gift-shadow)" v-html="art" />
     </svg>
 
+    <!-- The same two rows as the month selector's panel, so the two are the same height:
+         the heading, then a row as tall as its buttons -->
     <div class="relative">
       <h1 class="text-3xl font-extrabold leading-tight tracking-tight text-white drop-shadow-sm">
         Wishlist
       </h1>
-      <p class="mt-0.5 max-w-[60%] text-sm font-medium text-white/90">
-        Plan for your next purchase
-      </p>
     </div>
 
-    <div class="relative mt-3 flex items-center">
+    <div class="relative mt-2 flex items-center gap-2">
       <UButton
         color="neutral"
         variant="ghost"
         size="sm"
-        class="gap-1 whitespace-nowrap rounded-full bg-white px-3 font-bold hover:bg-white/90"
+        class="shrink-0 gap-1 whitespace-nowrap rounded-full bg-white px-3 font-bold hover:bg-white/90"
         :style="{ color: theme.to }"
         @click="$emit('add')"
       >
         <UIcon name="heroicons:plus" class="size-4 shrink-0" aria-hidden="true" />
         Add item
       </UButton>
+      <p class="min-w-0 truncate text-[13px] font-medium leading-tight text-white/90">
+        Plan for your next purchase
+      </p>
     </div>
   </div>
 </template>
