@@ -3,6 +3,9 @@ import { Pie } from 'vue-chartjs'
 import { Chart as ChartJS, Tooltip, ArcElement } from 'chart.js'
 import { allocationSlices } from '../../../utils/allocationPie'
 import { createTooltipToggle } from '../../../utils/chartTooltipToggle'
+
+// The card's shadow turns the warning amber while the month is overspent
+defineProps({ warning: Boolean })
 import { otherMemberLines } from '../../../utils/gaugeSections'
 
 ChartJS.register(Tooltip, ArcElement)
@@ -79,7 +82,7 @@ function formatUSD(val) {
 </script>
 
 <template>
-  <GlowCard title="Budget allocation" :subtitle="subtitle">
+  <GlowCard title="Budget allocation" :subtitle="subtitle" :warning="warning">
     <div class="mt-3 h-[200px]">
       <USkeleton v-if="store.loading" class="mx-auto size-[200px] rounded-full opacity-40" />
       <p v-else-if="!slices.length" class="flex h-full items-center justify-center text-sm font-semibold text-muted">

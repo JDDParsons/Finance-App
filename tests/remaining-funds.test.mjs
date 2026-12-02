@@ -74,13 +74,13 @@ test('the remaining card is green on white, with the tree on the left and the am
   // White card, green text, and orange while overspent
   assert.match(card, /bg-white[^"]*dark:bg-gray-900/)
   // Not white in dark mode: a dark card, with lighter green or orange text
-  assert.match(card, /dark:text-orange-400/)
+  assert.match(card, /dark:text-amber-400/)
   assert.match(card, /dark:text-green-400/)
-  assert.match(card, /text-orange-600[^']*'\s*:\s*'text-green-700/)
+  assert.match(card, /text-amber-600[^']*'\s*:\s*'text-green-700/)
   assert.doesNotMatch(card, /text-white|from-green-500|from-amber-500|bg-linear-to-br/)
   // The tree is at the left edge and the text is kept clear of it on the left
-  assert.match(card, /<HomeMoneyTree\s+class="[^"]*\bleft-2\b/)
-  assert.doesNotMatch(card, /<HomeMoneyTree\s+class="[^"]*\bright-2\b/)
+  assert.match(card, /<HomeMoneyTree[^>]*class="[^"]*\bleft-2\b/)
+  assert.doesNotMatch(card, /<HomeMoneyTree[^>]*class="[^"]*\bright-2\b/)
   assert.match(card, /pl-28 text-right/)
   // The greeting no longer uses colours meant for a dark card, and is neutral, not green
   assert.doesNotMatch(greeting, /text-white|amber-200|indigo-100/)
@@ -90,4 +90,37 @@ test('the remaining card is green on white, with the tree on the left and the am
   assert.doesNotMatch(card, /<HomeMoneyTree[^>]*text-(green|orange)/)
   // A faint tint behind the tree
   assert.match(card, /rgb\(34_197_94\/0\.09\)/)
+})
+
+test('an overspent month turns the carousel cards\' shadows the warning colour too', async () => {
+  const glow = await readFile(new URL('../app/components/GlowCard.vue', import.meta.url), 'utf8')
+  const allocation = await readFile(new URL('../app/components/home/BudgetAllocationCard.vue', import.meta.url), 'utf8')
+  const homePage = await readFile(new URL('../app/pages/home.vue', import.meta.url), 'utf8')
+  const card = await readFile(new URL('../app/components/home/RemainingCard.vue', import.meta.url), 'utf8')
+
+  // The warning is amber-orange, not the red-looking deeper orange
+  assert.doesNotMatch(card, /orange-(600|500|400)/)
+  assert.match(glow, /warning \? 'shadow-amber-500\/30' : 'shadow-emerald-600\/15'/)
+  assert.match(allocation, /<GlowCard[^>]*:warning="warning"/)
+  // The same test as the remaining card, and every card of the carousel gets it
+  assert.match(homePage, /const isOverspent = computed\(\(\) => !store\.loading && describeRemaining\(/)
+  assert.equal((homePage.match(/:warning="isOverspent"/g) ?? []).length, 3)
+})
+
+test('the tree and the text are filled with a gradient from the card\'s tone colours', async () => {
+  const card = await readFile(new URL('../app/components/home/RemainingCard.vue', import.meta.url), 'utf8')
+  const tree = await readFile(new URL('../app/components/home/MoneyTree.vue', import.meta.url), 'utf8')
+
+  // The gauge's own gradients, a little deeper at the start on white: green, and
+  // amber to orange while overspent
+  assert.match(card, /\[--tone-from:#22c55e\] \[--tone-to:#047857\][^']*dark:\[--tone-from:#4ade80\] dark:\[--tone-to:#059669\]/)
+  assert.match(card, /\[--tone-from:#f59e0b\] \[--tone-to:#ea580c\][^']*dark:\[--tone-from:#fbbf24\]/)
+  assert.match(card, /bg-linear-to-r from-\(--tone-from\) to-\(--tone-to\) bg-clip-text text-transparent/)
+  // Both the label and the amount, and the tree
+  assert.equal((card.match(/:class="toneGradientText"/g) ?? []).length, 2)
+  assert.match(card, /<HomeMoneyTree gradient /)
+  // The tree paints with the gradient across it, or with the text colour without it
+  assert.match(tree, /props\.gradient \? 'url\(#money-tree-gradient\)' : 'currentColor'/)
+  assert.match(tree, /stop-color: var\(--tone-from\)[\s\S]*stop-color: var\(--tone-to\)/)
+  assert.doesNotMatch(tree.replace(/<!--[\s\S]*?-->/, '').replace(/<script[\s\S]*?<\/script>/, ''), /currentColor/)
 })

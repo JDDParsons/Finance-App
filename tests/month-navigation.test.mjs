@@ -45,7 +45,7 @@ test('the month picker is a heading over labelled previous and next buttons', as
   const picker = await read('app/components/MonthSelector.vue')
 
   assert.match(picker, /<h2[\s\S]*text-3xl[\s\S]*monthPickerLabel\(shown, now\)[\s\S]*<\/h2>/)
-  assert.match(picker, /<\/h2>[\s\S]*Previous month\s+<\/UButton>[\s\S]*Current month\s+<\/UButton>[\s\S]*Next month\s+<UIcon/)
+  assert.match(picker, /<\/h2>[\s\S]*Previous<span[^>]*> month<\/span>\s+<\/UButton>[\s\S]*Go to current month\s+<\/UButton>[\s\S]*Next<span[^>]*> month<\/span>\s+<UIcon/)
   assert.doesNotMatch(picker, /UPopover|MONTHS_ABBR/)
 })
 
@@ -108,7 +108,7 @@ test('there is a way back from any month but the current one', () => {
 test('the way back is a white button between previous and next, with no warning', async () => {
   const picker = await read('app/components/MonthSelector.vue')
 
-  assert.match(picker, /v-if="current"[\s\S]*?bg-white[\s\S]*?@click="select\(current\)"\s*>\s*Current month/)
+  assert.match(picker, /v-if="current"[\s\S]*?bg-white[\s\S]*?@click="select\(current\)"\s*>\s*Go to current month/)
   // Both are left out, not greyed, when there is nowhere to go
   assert.match(picker, /v-if="next"[\s\S]*?first:ml-auto[\s\S]*?@click="select\(next\)"/)
   assert.doesNotMatch(picker, /:disabled="!(current|next)"/)
@@ -116,4 +116,10 @@ test('the way back is a white button between previous and next, with no warning'
   for (const page of ['home', 'budgets/index', 'budgets/[id]', 'budgets/create', 'cashflow/index', 'savings/index']) {
     assert.doesNotMatch(await read(`app/pages/${page}.vue`), /OtherMonthBanner/, page)
   }
+})
+
+test('the previous and next buttons are fairly opaque, but not solid', async () => {
+  const picker = await read('app/components/MonthSelector.vue')
+
+  assert.match(picker, /const pillClass = 'bg-white\/35 text-white hover:bg-white\/45 disabled:opacity-40'/)
 })

@@ -1,16 +1,29 @@
 <!--
   The Budgify logo's money tree, redrawn as shapes so its parts can move: the
   tree grows in, the leaves rustle and the coins swing from their branches.
-  Drawn in the current text colour.
+  Drawn in the current text colour, or, with `gradient`, in a gradient across it from
+  the --tone-from colour to --tone-to, as the gauge's arcs are.
 -->
+<script setup lang="ts">
+const props = defineProps<{ gradient?: boolean }>()
+
+const paint = computed(() => props.gradient ? 'url(#money-tree-gradient)' : 'currentColor')
+</script>
+
 <template>
   <svg viewBox="0 0 200 180" fill="none" aria-hidden="true">
+    <defs v-if="gradient">
+      <linearGradient id="money-tree-gradient" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="200" y2="0">
+        <stop offset="0" style="stop-color: var(--tone-from)" />
+        <stop offset="1" style="stop-color: var(--tone-to)" />
+      </linearGradient>
+    </defs>
     <g class="tree">
       <!-- Ground and trunk -->
-      <path d="M41 176c14-6 36-10 59-10s46 4 61 10z" fill="currentColor" />
-      <path d="M87 169c7-20 7-48 2-73h24c-5 25-6 52 1 73z" fill="currentColor" />
+      <path d="M41 176c14-6 36-10 59-10s46 4 61 10z" :fill="paint" />
+      <path d="M87 169c7-20 7-48 2-73h24c-5 25-6 52 1 73z" :fill="paint" />
       <!-- Branches and leaf stems -->
-      <g stroke="currentColor" stroke-linecap="round">
+      <g :stroke="paint" stroke-linecap="round">
         <path d="M97 106C86 76 52 55 9 53" stroke-width="8" />
         <path d="M97 90C95 62 82 38 63 17" stroke-width="7" />
         <path d="M99 94C94 60 108 32 139 25" stroke-width="8" />
@@ -21,30 +34,30 @@
 
     <!-- Leaves: each turns about the end of its stem -->
     <g class="leaf leaf-a">
-      <path d="M75 47C60 52 42 47 32 31c16-7 34-1 43 16z" stroke="currentColor" stroke-width="5" stroke-linejoin="round" />
+      <path d="M75 47C60 52 42 47 32 31c16-7 34-1 43 16z" :stroke="paint" stroke-width="5" stroke-linejoin="round" />
     </g>
     <g class="leaf leaf-b">
-      <path d="M80 31C79 14 92 3 111 3c-2 17-13 27-31 28z" stroke="currentColor" stroke-width="5" stroke-linejoin="round" />
+      <path d="M80 31C79 14 92 3 111 3c-2 17-13 27-31 28z" :stroke="paint" stroke-width="5" stroke-linejoin="round" />
     </g>
     <g class="leaf leaf-c">
-      <path d="M151 73c1-16 14-26 33-25-2 16-15 26-33 25z" stroke="currentColor" stroke-width="5" stroke-linejoin="round" />
+      <path d="M151 73c1-16 14-26 33-25-2 16-15 26-33 25z" :stroke="paint" stroke-width="5" stroke-linejoin="round" />
     </g>
 
     <!-- Coins: each swings from the point where its string meets a branch -->
     <g class="coin coin-a">
-      <path d="M30 57V66" stroke="currentColor" stroke-width="4" />
-      <circle cx="30" cy="86" r="20" stroke="currentColor" stroke-width="5" />
-      <text x="30" y="95" text-anchor="middle" fill="currentColor" font-size="26" font-weight="800">$</text>
+      <path d="M30 57V66" :stroke="paint" stroke-width="4" />
+      <circle cx="30" cy="86" r="20" :stroke="paint" stroke-width="5" />
+      <text x="30" y="95" text-anchor="middle" :fill="paint" font-size="26" font-weight="800">$</text>
     </g>
     <g class="coin coin-b">
-      <path d="M129 31V41" stroke="currentColor" stroke-width="4" />
-      <circle cx="129" cy="58" r="17" stroke="currentColor" stroke-width="5" />
-      <text x="129" y="66" text-anchor="middle" fill="currentColor" font-size="22" font-weight="800">$</text>
+      <path d="M129 31V41" :stroke="paint" stroke-width="4" />
+      <circle cx="129" cy="58" r="17" :stroke="paint" stroke-width="5" />
+      <text x="129" y="66" text-anchor="middle" :fill="paint" font-size="22" font-weight="800">$</text>
     </g>
     <g class="coin coin-c">
-      <path d="M166 76V87" stroke="currentColor" stroke-width="4" />
-      <circle cx="166" cy="108" r="21" stroke="currentColor" stroke-width="5" />
-      <text x="166" y="118" text-anchor="middle" fill="currentColor" font-size="27" font-weight="800">$</text>
+      <path d="M166 76V87" :stroke="paint" stroke-width="4" />
+      <circle cx="166" cy="108" r="21" :stroke="paint" stroke-width="5" />
+      <text x="166" y="118" text-anchor="middle" :fill="paint" font-size="27" font-weight="800">$</text>
     </g>
   </svg>
 </template>

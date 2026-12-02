@@ -54,7 +54,7 @@ watch(art, fitBackdrop, { flush: 'post' })
 onMounted(fitBackdrop)
 
 // Soft white buttons that read on any month's colour
-const pillClass = 'bg-white/15 text-white hover:bg-white/25 disabled:opacity-40'
+const pillClass = 'bg-white/35 text-white hover:bg-white/45 disabled:opacity-40'
 
 // The name slides in as soon as it changes. The page below follows when the new
 // month's data arrives, which can be later. Watching a number means a refresh of
@@ -164,7 +164,7 @@ async function select(target: Month | null) {
         @click="select(previous)"
       >
         <UIcon name="heroicons:chevron-left" class="size-4 shrink-0" aria-hidden="true" />
-        Previous month
+        Previous<span class="max-[400px]:sr-only"> month</span>
       </UButton>
       <!-- The way back stands out in white, and is not shown on the current month -->
       <UButton
@@ -176,7 +176,7 @@ async function select(target: Month | null) {
         :style="{ color: theme.to }"
         @click="select(current)"
       >
-        Current month
+        Go to current month
       </UButton>
       <!-- Not shown after the last month that can be opened. Alone, it sits at the right. -->
       <UButton
@@ -187,7 +187,7 @@ async function select(target: Month | null) {
         :class="[pillClass, 'gap-0.5 whitespace-nowrap rounded-full pl-2.5 pr-1.5 first:ml-auto max-[400px]:pl-1.5 max-[400px]:pr-0.5 max-[400px]:text-[11px]']"
         @click="select(next)"
       >
-        Next month
+        Next<span class="max-[400px]:sr-only"> month</span>
         <UIcon name="heroicons:chevron-right" class="size-4 shrink-0" aria-hidden="true" />
       </UButton>
     </div>
