@@ -25,7 +25,7 @@ onUnmounted(() => {
     <UIcon
       :name="isDaytime(now) ? 'heroicons:sun' : 'heroicons:moon'"
       class="size-8 shrink-0"
-      :class="isDaytime(now) ? 'text-amber-500' : 'text-indigo-500'"
+      :class="isDaytime(now) ? 'text-amber-500 dark:text-amber-300' : 'text-indigo-500 dark:text-indigo-300'"
       aria-hidden="true"
     />
     <div class="min-w-0">

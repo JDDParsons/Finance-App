@@ -72,7 +72,10 @@ test('the remaining card is green on white, with the tree on the left and the am
   const greeting = await readFile(new URL('../app/components/home/Greeting.vue', import.meta.url), 'utf8')
 
   // White card, green text, and orange while overspent
-  assert.match(card, /bg-white/)
+  assert.match(card, /bg-white[^"]*dark:bg-gray-900/)
+  // Not white in dark mode: a dark card, with lighter green or orange text
+  assert.match(card, /dark:text-orange-400/)
+  assert.match(card, /dark:text-green-400/)
   assert.match(card, /text-orange-600[^']*'\s*:\s*'text-green-700/)
   assert.doesNotMatch(card, /text-white|from-green-500|from-amber-500|bg-linear-to-br/)
   // The tree is at the left edge and the text is kept clear of it on the left
