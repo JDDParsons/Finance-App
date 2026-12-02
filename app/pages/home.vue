@@ -9,6 +9,7 @@ import DailySpendingFigure from '~/components/home/DailySpendingFigure.vue'
 import { resolveDonutIncome } from '../../utils/homeChart'
 import { chartGradient } from '../../utils/chartGradient'
 import { createTooltipToggle } from '../../utils/chartTooltipToggle'
+import { describeRemaining } from '../../utils/remainingFunds'
 import { gaugeGapPlugin } from '../../utils/gaugeGaps'
 import { groupSmallSections, otherMemberLines } from '../../utils/gaugeSections'
 
@@ -82,6 +83,13 @@ const donutIncome = computed(() => resolveDonutIncome({
   budgetedIncome: totalBudgetedIncome.value,
 }))
 const chartRemaining = computed(() => Math.max(donutIncome.value.amount - totalExpenses.value, 0))
+// Decided as the remaining card decides it: the carousel's shadows turn the warning
+// colour while the month is overspent.
+const isOverspent = computed(() => !store.loading && describeRemaining({
+  income: donutIncome.value.amount,
+  expenses: totalExpenses.value,
+  monthName: monthTitle.value,
+}).isOverspent)
 
 // ── daily average & projection ───────────────────────────────────────────────
 const daysElapsed = computed(() => {
@@ -324,6 +332,7 @@ const chartFigures = computed(() => [
                     <GlowCard
                         title="Expenses and income"
                         :subtitle="statusMessage.subtitle"
+                        :warning="isOverspent"
                     >
                         <div v-if="store.loading" class="mx-auto h-[200px] w-full max-w-sm">
                             <USkeleton class="w-full h-full opacity-40" style="border-radius: 50% 50% 0 0 / 100% 100% 0 0;" />
@@ -351,11 +360,12 @@ const chartFigures = computed(() => [
                     <GlowCard
                         title="Cumulative expenses"
                         subtitle="Compare your spending to previous months"
+                        :warning="isOverspent"
                     >
                         <CumulativeSpendingChart class="mt-3" />
                     </GlowCard>
 
-                    <HomeBudgetAllocationCard />
+                    <HomeBudgetAllocationCard :warning="isOverspent" />
                 </HomeChartCarousel>
 
                 <DailySpendingFigure

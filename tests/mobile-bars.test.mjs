@@ -55,11 +55,11 @@ test('the home chart keeps its stacking to itself, below the bottom nav', async 
   assert.match(homePage, /<div v-else class="relative isolate [^"]*">\s*<Doughnut class="relative z-20"/)
 })
 
-test('the bottom nav puts cashflow left of the add button, then savings, a disabled wishlist and the profile', async () => {
+test('the bottom nav puts the activity page left of the add button, then savings, a disabled wishlist and the profile', async () => {
   const nav = await read('app/components/BottomNav.vue')
   const labels = [...nav.matchAll(/label: '(\w+)'/g)].map(match => match[1])
 
-  assert.deepEqual(labels, ['Home', 'Budgets', 'Cashflow', 'Savings'])
+  assert.deepEqual(labels, ['Home', 'Budgets', 'Activity', 'Savings'])
   // Left items, the add button, right items, then wishlist and profile
   assert.match(nav, /v-for="item in leftNav"[\s\S]*aria-label="Add transaction"[\s\S]*v-for="item in rightNav"[\s\S]*Wishlist[\s\S]*<ProfileAvatar nav icon \/>[\s\S]*Profile<\/span>\s*<\/NuxtLink>\s*<\/div>\s*<\/nav>/)
   // Wishlist is coming soon: a gift icon, faded, with no link
@@ -80,4 +80,11 @@ test('the side nav has the same wishlist and profile items for desktop', async (
 
   assert.match(nav, /aria-disabled="true"[\s\S]*?name="fa7-solid:gift"[\s\S]*?Wishlist/)
   assert.match(nav, /to="\/profile"[\s\S]*<ProfileAvatar nav \/>[\s\S]*Add Transaction/)
+})
+
+test('the bottom nav calls the cash flow page Activity, with a calendar icon', async () => {
+  const nav = await read('app/components/BottomNav.vue')
+
+  assert.match(nav, /\{ label: 'Activity', icon: 'heroicons:calendar-days-solid', to: '\/cashflow' \}/)
+  assert.doesNotMatch(nav, /Cashflow|arrows-right-left/)
 })

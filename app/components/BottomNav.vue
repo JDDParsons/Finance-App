@@ -78,7 +78,7 @@ const syncStatus = useSyncStatus()
 const leftNav = [
   { label: 'Home', icon: 'heroicons:home-solid', to: '/home' },
   { label: 'Budgets', icon: 'heroicons:rectangle-stack-solid', to: '/budgets' },
-  { label: 'Cashflow', icon: 'heroicons-solid:arrows-right-left', to: '/cashflow' },
+  { label: 'Activity', icon: 'heroicons:calendar-days-solid', to: '/cashflow' },
 ]
 
 const rightNav = [
