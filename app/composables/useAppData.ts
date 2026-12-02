@@ -31,6 +31,7 @@ const WRITE_ACTIONS = new Set([
   'addBudget', 'addExistingBudget', 'addExistingBudgets',
   'editBudgetPeriod', 'editBudgetMetadata', 'removeBudget',
   'copyPreviousMonthBudgets',
+  'addItem', 'updateItem', 'removeItem',
 ])
 
 // Counts month changes. Month arrows can be tapped faster than months load, so
@@ -43,6 +44,7 @@ export function useAppData() {
   const accountsStore = useAccountsStore()
   const financeStore = useFinanceStore()
   const savingsStore = useSavingsStore()
+  const wishlistStore = useWishlistStore()
   const { getBootstrap } = useBootstrapApi()
   const isReady = useState('app-data-is-ready', () => false)
   const isLoading = useState('app-data-is-loading', () => false)
@@ -69,6 +71,7 @@ export function useAppData() {
     profileStore.hydrate(payload.profile)
     accountsStore.hydrate(payload.accounts)
     financeStore.hydrate(payload.finance)
+    wishlistStore.hydrate(payload.finance.wishlist)
     lastSyncedAt.value = payload.syncedAt
     isReady.value = true
   }
@@ -77,6 +80,7 @@ export function useAppData() {
     profileStore.clear()
     accountsStore.clear()
     financeStore.clear()
+    wishlistStore.clear()
     savingsStore.invalidateCache()
     isReady.value = false
     lastSyncedAt.value = null
@@ -93,7 +97,7 @@ export function useAppData() {
       syncedAt: lastSyncedAt.value ?? new Date().toISOString(),
       profile: profileStore.profile,
       accounts: accountsStore.accounts,
-      finance: financeStore.snapshot(),
+      finance: { ...financeStore.snapshot(), wishlist: wishlistStore.snapshot() },
       savings: savingsStore.snapshot(),
     }
     return JSON.parse(JSON.stringify(snapshot)) as OfflineFinanceSnapshot
@@ -189,7 +193,7 @@ export function useAppData() {
   function registerSuccessfulActionPersistence() {
     if (actionsRegistered.value) return
     actionsRegistered.value = true
-    for (const store of [accountsStore, financeStore]) {
+    for (const store of [accountsStore, financeStore, wishlistStore]) {
       store.$onAction(({ name, after }) => {
         if (WRITE_ACTIONS.has(name)) after(schedulePersist)
       })
