@@ -75,5 +75,8 @@ test('the month selector is a coloured panel for the month shown', async () => {
   assert.match(picker, /prefers-reduced-motion: reduce/)
   // The plant grows in and sways, and stops for reduced motion
   assert.match(picker, /\.month-plant \{[^}]*month-plant-grow[^}]*month-plant-sway/)
-  assert.match(picker, /\.month-theme-fade, \.month-plant \{ animation: none; \}/)
+  assert.match(picker, /\.month-theme-fade, \.month-plant, \.month-shimmer \{ animation: none; \}/)
+  // The shimmer of the cash flow summary's card, in white, inside the clipped layer
+  assert.match(picker, /<div class="month-shimmer absolute inset-0" \/>\s*<\/div>/)
+  assert.match(picker, /\.month-shimmer \{[^}]*rgb\(255 255 255 \/ 0\.2\)[^}]*animation: card-shimmer 8s ease-in-out infinite/)
 })

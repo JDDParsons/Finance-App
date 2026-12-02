@@ -118,6 +118,9 @@ async function select(target: Month | null) {
         </defs>
         <g ref="backdropArt" filter="url(#month-plant-blur)" v-html="art" />
       </svg>
+      <!-- The band of light that now and then crosses the cash flow summary's card
+           (card-shimmer, in main.css), in white here, as the panel is coloured -->
+      <div class="month-shimmer absolute inset-0" />
     </div>
     <!-- The plant is not clipped to the panel: it reaches past its top and right edge,
          with a shadow. The shadow is an SVG filter, as iOS can cut a CSS one off in a
@@ -204,6 +207,14 @@ async function select(target: Month | null) {
   to { opacity: 1; }
 }
 
+/* One slow pass of light, then a pause, as on the cash flow summary's card. It is
+   off the panel at rest, so nothing shows without the animation. */
+.month-shimmer {
+  background-image: linear-gradient(110deg, transparent 30%, rgb(255 255 255 / 0.2) 50%, transparent 70%);
+  transform: translateX(-100%);
+  animation: card-shimmer 8s ease-in-out infinite;
+}
+
 /* Like the money tree on Home: the plant grows in, then sways */
 .month-plant {
   transform-origin: 85% 100%;
@@ -225,6 +236,6 @@ async function select(target: Month | null) {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .month-theme-fade, .month-plant { animation: none; }
+  .month-theme-fade, .month-plant, .month-shimmer { animation: none; }
 }
 </style>
