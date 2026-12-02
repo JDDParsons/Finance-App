@@ -78,5 +78,7 @@ test('the month selector is a coloured panel for the month shown', async () => {
   assert.match(picker, /\.month-theme-fade, \.month-plant, \.month-shimmer \{ animation: none; \}/)
   // The shimmer of the cash flow summary's card, in white, inside the clipped layer
   assert.match(picker, /<div class="month-shimmer absolute inset-0" \/>\s*<\/div>/)
-  assert.match(picker, /\.month-shimmer \{[^}]*rgb\(255 255 255 \/ 0\.2\)[^}]*animation: card-shimmer 8s ease-in-out infinite/)
+  assert.match(picker, /\.month-shimmer \{[^}]*rgb\(255 255 255 \/ 0\.2\)[^}]*animation: month-shimmer 5\.6s ease-in-out infinite/)
+  // Twice as fast as the card's 4.8s pass (60% of 8s), with the same 3.2s pause
+  assert.match(picker, /@keyframes month-shimmer \{[\s\S]*?42\.86%, 100% \{/)
 })
