@@ -67,6 +67,9 @@ test('the month selector is a coloured panel for the month shown', async () => {
   assert.doesNotMatch(picker, /relative isolate w-full overflow-hidden/)
   assert.match(picker, /<svg\s+:key="shown\.month"\s+class="month-plant [^"]*overflow-visible"/)
   assert.match(picker, /<feDropShadow[\s\S]*<g filter="url\(#month-plant-shadow\)" v-html="art" \/>/)
+  // The plant again behind everything: large and blurred, centred at three quarters of the width, inside the clipped layer
+  assert.match(picker, /overflow-hidden rounded-3xl"[\s\S]*?right-\[8\.33%\] top-1\/2[^"]*w-1\/3 -translate-y-1\/2[\s\S]*?<feGaussianBlur[\s\S]*?ref="backdropArt" filter="url\(#month-plant-blur\)" v-html="art"[\s\S]*?<\/div>\s*<!-- The plant is not clipped/)
+  assert.match(picker, /getBBox\(\)/)
   // The shadow is in the month's own colours
   assert.match(picker, /boxShadow:[^}]*\$\{theme\.to\}[^}]*\$\{theme\.from\}/)
   assert.match(picker, /prefers-reduced-motion: reduce/)

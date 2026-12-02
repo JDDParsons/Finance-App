@@ -36,6 +36,23 @@ const current = computed(() => currentMonthTarget(shown.value, now.value))
 // The panel's colour and plant follow the month shown
 const theme = computed(() => monthTheme(shown.value.month))
 const art = computed(() => plantArt(theme.value.plant))
+
+// The same plant again, large and blurred, behind everything, centred on the line
+// between the third and fourth quarters of the panel. The drawing sits to the right of its box, so the box is
+// fitted to the drawing to centre it.
+const backdropArt = useTemplateRef<SVGGElement>('backdropArt')
+const backdropBox = ref('0 0 240 140')
+const BACKDROP_MARGIN = 8
+
+function fitBackdrop() {
+  const box = backdropArt.value?.getBBox()
+  if (!box || !box.width || !box.height) return
+  backdropBox.value = [box.x - BACKDROP_MARGIN, box.y - BACKDROP_MARGIN, box.width + 2 * BACKDROP_MARGIN, box.height + 2 * BACKDROP_MARGIN].map(Math.round).join(' ')
+}
+
+watch(art, fitBackdrop, { flush: 'post' })
+onMounted(fitBackdrop)
+
 // Soft white buttons that read on any month's colour
 const pillClass = 'bg-white/15 text-white hover:bg-white/25 disabled:opacity-40'
 
@@ -80,13 +97,28 @@ async function select(target: Month | null) {
     :style="{ boxShadow: `0 10px 22px -8px ${theme.to}b3, 0 4px 10px -4px ${theme.from}80` }"
     :data-month-theme="theme.plant"
   >
-    <!-- Each month fades in its own colour, with its plant in the corner -->
+    <!-- Each month fades in its own colour, with its plant large and blurred behind
+         everything, centred between the third and fourth quarters of the panel. The blur is an SVG filter, as iOS can cut a CSS one off in a
+         visible rectangle. -->
     <div
       :key="shown.month"
       class="month-theme-fade pointer-events-none absolute inset-0 -z-10 overflow-hidden rounded-3xl"
       :style="{ background: `linear-gradient(135deg, ${theme.from}, ${theme.to})` }"
       aria-hidden="true"
-    />
+    >
+      <svg
+        class="absolute right-[8.33%] top-1/2 h-[190%] w-1/3 -translate-y-1/2 opacity-35"
+        :viewBox="backdropBox"
+        preserveAspectRatio="xMidYMid meet"
+      >
+        <defs>
+          <filter id="month-plant-blur" x="-15%" y="-15%" width="130%" height="130%">
+            <feGaussianBlur stdDeviation="2.5" />
+          </filter>
+        </defs>
+        <g ref="backdropArt" filter="url(#month-plant-blur)" v-html="art" />
+      </svg>
+    </div>
     <!-- The plant is not clipped to the panel: it reaches past its top and right edge,
          with a shadow. The shadow is an SVG filter, as iOS can cut a CSS one off in a
          visible rectangle. The text and buttons below are above it. -->
