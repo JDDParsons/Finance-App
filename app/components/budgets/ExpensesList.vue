@@ -34,12 +34,7 @@ function handleEditHit(id: string) {
 }
 
 // On a phone, tapping a card expands it in place; the desktop table still uses the modal.
-const expandedId = ref<string | null>(null)
-
-function setExpanded(id: string, open: boolean) {
-    if (open) expandedId.value = id
-    else if (expandedId.value === id) expandedId.value = null
-}
+const { expandedId, setExpanded } = useSingleExpanded()
 
 function handleEditHitClose() {
     isEditingHit.value = false

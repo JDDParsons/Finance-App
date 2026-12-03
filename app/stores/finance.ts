@@ -27,6 +27,8 @@ export const useFinanceStore = defineStore('finance', () => {
     insertIncome, deleteIncome, updateIncome: apiUpdateIncome,
     createBudgetHit, deleteBudgetHit, updateBudgetHit,
     getUserProfiles,
+    uploadReceipt,
+    deleteReceipt,
   } = useHitsApi()
   const { getTags } = useTagsApi()
 
@@ -434,6 +436,26 @@ export const useFinanceStore = defineStore('finance', () => {
     const hit = absorbTagDetails(await createBudgetHit(budgetId, date, amount, entity, accountId, notes, names))
     budgetHits.value = [hit, ...budgetHits.value]
     budgets.value = enrichSelectedMonthBudgets(budgets.value, budgetHits.value)
+    return hit
+  }
+
+  // ── receipt photos ────────────────────────────────────────────────────────
+
+  function setReceiptPath(id: string, receiptPath: string | null) {
+    const row = findExpense(id)
+    if (!row) return
+    const next = { ...row, receipt_path: receiptPath }
+    budgetHits.value = budgetHits.value.map(h => h.id === id ? next : h)
+    reportStore.replaceExpense(id, next)
+  }
+
+  async function saveReceipt(id: string, photo: Blob) {
+    setReceiptPath(id, (await uploadReceipt(id, photo)).receiptPath)
+  }
+
+  async function removeReceipt(id: string) {
+    await deleteReceipt(id)
+    setReceiptPath(id, null)
   }
 
   async function removeExpense(id: string) {
@@ -536,6 +558,8 @@ export const useFinanceStore = defineStore('finance', () => {
   }
 
   return {
+    saveReceipt,
+    removeReceipt,
     selectedMonth,
     availableMonths,
     hasPrev,

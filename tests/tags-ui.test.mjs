@@ -109,7 +109,7 @@ test('a tap away does not collapse a card with unsaved changes', () => {
 test('only one field editor is open at a time, and cancel drops the draft', () => {
   const card = read('app/components/ExpenseCard.vue')
   assert.match(card, /function startField[\s\S]*?closeEditors\(\)\s*editing\[field\] = true/)
-  assert.match(card, /function cancel\(\)[\s\S]*?resetDraft\(\)\s*finish\(\)/)
+  assert.match(card, /function cancel\(\)[\s\S]*?resetDraft\(\)\s*resetPhoto\(\)\s*finish\(\)/)
 })
 
 test('opening a picker closes the open editor, notes are underlined while edited, and the account select is narrow', () => {

@@ -18,6 +18,7 @@ const entity = defineModel<string>('entity', { default: '' })
 const selectedEntity = defineModel<string | null>('selectedEntity', { default: null })
 const notes = defineModel<string>('notes', { default: '' })
 const tags = defineModel<string[]>('tags', { default: () => [] })
+const receipt = defineModel<Blob | null>('receipt', { default: null })
 
 const emit = defineEmits<{
   changeBudget: []
@@ -127,6 +128,13 @@ function handleNotesSave(nextNotes: string) {
               @click="tagField?.open()"
             />
             <TagField v-if="!isIncome" ref="tagField" v-model="tags" />
+            <ReceiptField
+              v-if="!isIncome"
+              variant="pill"
+              :photo="receipt"
+              @pick="receipt = $event"
+              @remove="receipt = null"
+            />
           </div>
         </div>
 

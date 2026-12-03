@@ -63,7 +63,38 @@ function valuesKey(values: ExpenseValues) {
 // user changes something, and follows the saved expense while nothing has been changed.
 const draft = reactive<ExpenseValues>(savedValues())
 const baselineKey = ref(valuesKey(draft))
-const dirty = computed(() => valuesKey(draft) !== baselineKey.value)
+const fieldsDirty = computed(() => valuesKey(draft) !== baselineKey.value)
+
+// A receipt photo change is part of the draft too, but is saved by its own request.
+const newPhoto = shallowRef<Blob | null>(null)
+const photoRemoved = ref(false)
+const photoDirty = computed(() => !!newPhoto.value || photoRemoved.value)
+const dirty = computed(() => fieldsDirty.value || photoDirty.value)
+
+function resetPhoto() {
+    newPhoto.value = null
+    photoRemoved.value = false
+}
+
+function pickPhoto(photo: Blob) {
+    newPhoto.value = photo
+    photoRemoved.value = false
+}
+
+function removePhoto() {
+    // Removing a photo that was only just picked goes back to what is saved.
+    if (newPhoto.value) newPhoto.value = null
+    else photoRemoved.value = true
+}
+
+const held = useHeldCards()
+function hold(on: boolean) {
+    const others = held.value.filter(id => id !== props.expenseId)
+    held.value = on ? [...others, props.expenseId] : others
+}
+// Sync, so that cancelling releases the card before it asks to collapse.
+watch(photoDirty, hold, { flush: 'sync' })
+onBeforeUnmount(() => hold(false))
 
 function resetDraft() {
     Object.assign(draft, savedValues())
@@ -71,7 +102,7 @@ function resetDraft() {
 }
 
 watch(() => valuesKey(savedValues()), () => {
-    if (!dirty.value) resetDraft()
+    if (!fieldsDirty.value) resetDraft()
 })
 
 // Vue gives a number input's value back as a number once something is typed in it.
@@ -226,6 +257,7 @@ function handleEntitySelect(value: string) {
 function cancel() {
     if (saving.value) return
     resetDraft()
+    resetPhoto()
     finish()
 }
 
@@ -242,18 +274,40 @@ async function saveAll() {
     if (saving.value) return
     if (!dirty.value) { finish(); return }
 
+    saving.value = true
+    error.value = null
+    if (fieldsDirty.value && !(await saveFields())) {
+        saving.value = false
+        return
+    }
+    if (photoDirty.value) {
+        try {
+            if (newPhoto.value) await store.saveReceipt(props.expenseId, newPhoto.value)
+            else await store.removeReceipt(props.expenseId)
+            resetPhoto()
+        } catch (err) {
+            // The photo stays in the draft, so the check can be tapped again.
+            error.value = 'The photo was not saved. Try again, or cancel to drop it.'
+            console.error('Error saving receipt:', err)
+            saving.value = false
+            return
+        }
+    }
+    saving.value = false
+    finish()
+}
+
+async function saveFields() {
     const value = amountNumber.value
     if (value === null || !Number.isFinite(value) || value === 0) {
         error.value = 'Please enter an amount'
         closeEditors()
         editing.amount = true
-        return
+        return false
     }
 
     const saved = savedValues()
     const next = { ...draft }
-    saving.value = true
-    error.value = null
     try {
         await store.updateExpense(
             props.expenseId,
@@ -267,15 +321,14 @@ async function saveAll() {
             [...next.tags].sort().join('\n') !== [...saved.tags].sort().join('\n') ? next.tags : undefined
         )
         resetDraft()
-        finish()
+        return true
     } catch (err: any) {
         const budgetName = findBudget(next.budgetId)?.name ?? chosenBudget.value?.name ?? 'This budget'
         error.value = getMissingBudgetPeriodMessage(err, budgetName, next.date)
             || err?.message
             || 'Error updating expense'
         console.error('Error updating expense:', err)
-    } finally {
-        saving.value = false
+        return false
     }
 }
 
@@ -318,6 +371,7 @@ watch(expanded, () => {
 // opened) drops any changes that were not saved.
 watch(expanded, () => {
     resetDraft()
+    resetPhoto()
     closeEditors()
     error.value = null
 })
@@ -606,6 +660,20 @@ function onClickCapture(event: MouseEvent) {
             </ExpandRow>
             <TagField ref="tagPicker" :model-value="draft.tags" @update:model-value="handleTagsSelect" />
 
+            <!-- Receipt photo: only while expanded -->
+            <ExpandRow :open="isOpen" :expanded="isOpen">
+                <ReceiptField
+                    v-if="isOpen"
+                    variant="row"
+                    :expense-id="expenseId"
+                    :photo="newPhoto"
+                    :saved-path="photoRemoved ? null : hit.receipt_path"
+                    :disabled-reason="hit.pending_sync || hit.sync_error ? 'Add a photo once this expense has synced.' : null"
+                    @pick="pickPhoto"
+                    @remove="removePhoto"
+                />
+            </ExpandRow>
+
             <!-- Who created the expense (not editable, not indented), and the edit icon that becomes the green save check -->
             <div
                 class="flex items-end justify-between gap-2 transition-[padding] duration-300 ease-out motion-reduce:transition-none"
@@ -629,6 +697,14 @@ function onClickCapture(event: MouseEvent) {
                     <span class="truncate text-xs text-gray-400">{{ creator.firstName }}</span>
                 </div>
                 <span v-else />
+
+                <UIcon
+                    v-if="!isOpen && hit.receipt_path"
+                    name="heroicons-solid:paper-clip"
+                    class="ml-auto size-3.5 shrink-0 self-center text-gray-400"
+                    role="img"
+                    aria-label="Has a receipt photo"
+                />
 
                 <div class="-mb-1 -mr-1 flex shrink-0 items-center">
                     <!-- The check appears once something has changed and pushes the cancel icon left. -->

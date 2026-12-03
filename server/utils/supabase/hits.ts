@@ -1,6 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { throwBudgetSupabaseError } from './budget-errors'
 import { throwIfRowMissing } from './missing-row'
+import { removeReceiptFile } from './receipts'
 import type { ValidTransferInput } from '../transfer'
 import { buildTrailingSavingsTotals } from '../../../utils/savingsTotals'
 import { rankEntitiesByBudget } from '../../../utils/entities'
@@ -153,13 +154,16 @@ export async function getBudgetHitsByBudgetId(supabase: SupabaseClient, budgetId
 }
 
 export async function deleteBudgetHit(supabase: SupabaseClient, id: string) {
-  const { error } = await getClient(supabase)
+  const { data, error } = await getClient(supabase)
     .from('Budget_Hit')
     .delete()
     .eq('id', id)
     .eq('type', 'Expense')
+    .select('receipt_path')
 
   if (error) throw error
+  // The row goes first, so a failure never leaves an expense pointing at a missing photo.
+  await removeReceiptFile(supabase, data?.[0]?.receipt_path)
 }
 
 export async function updateBudgetHit(

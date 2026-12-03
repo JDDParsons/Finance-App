@@ -216,12 +216,7 @@ function formatDay(date: string) {
 }
 
 // Tapping a card expands it in place so its fields can be edited. One card at a time.
-const expandedId = ref<string | null>(null)
-
-function setExpanded(id: string, isExpanded: boolean) {
-  if (isExpanded) expandedId.value = id
-  else if (expandedId.value === id) expandedId.value = null
-}
+const { expandedId, setExpanded } = useSingleExpanded()
 </script>
 
 <template>

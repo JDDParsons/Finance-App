@@ -115,6 +115,7 @@ Schema lives in `supabase/migrations/` as versioned SQL. Never edit applied migr
 
 GitHub Actions:
 
+- Expense receipt photos are stored in a private Supabase Storage bucket (`receipts`) that the migrations create.
 - **Check Supabase Migrations**: on pull requests to `main`, runs `supabase db push --dry-run`.
 - **Deploy Supabase Migrations**: on push to `main`, runs `supabase db push` against production with no approval step. Review migration PRs carefully.
 
