@@ -38,6 +38,13 @@ const hasPhoto = computed(() => !!props.photo || !!props.savedPath)
 const photoUrl = ref<string | null>(null)
 const savedUrl = ref<string | null>(null)
 const shownUrl = computed(() => props.photo ? photoUrl.value : savedUrl.value)
+// The thumbnail is a skeleton until the picture itself has arrived, not just its link.
+const loaded = ref(false)
+const failed = ref(false)
+watch(shownUrl, () => {
+  loaded.value = false
+  if (shownUrl.value) failed.value = false
+})
 
 function releasePhotoUrl() {
   if (photoUrl.value) URL.revokeObjectURL(photoUrl.value)
@@ -53,11 +60,13 @@ watch(() => props.photo, (photo) => {
 async function loadSavedUrl() {
   const path = props.savedPath
   if (!path || !props.expenseId || !online.value) return
+  failed.value = false
   try {
     const { url } = await getReceiptUrl(props.expenseId)
     if (props.savedPath === path) savedUrl.value = url
   } catch {
-    // The row still says there is a photo; opening it tries again.
+    // The thumbnail says it is not available; opening it tries again.
+    if (props.savedPath === path) failed.value = true
   }
 }
 
@@ -152,16 +161,37 @@ function remove() {
       <img v-if="shownUrl" :src="shownUrl" alt="" class="size-5 shrink-0 rounded object-cover" />
     </TagPill>
     <button
+      v-else-if="hasPhoto"
+      type="button"
+      class="relative block aspect-[3/4] w-full cursor-pointer overflow-hidden rounded-lg"
+      aria-label="View receipt"
+      :aria-busy="!loaded && !failed && online"
+      @click="open"
+    >
+      <img
+        v-if="shownUrl && !failed"
+        :src="shownUrl"
+        alt="Receipt"
+        class="h-full w-full object-cover"
+        :class="loaded ? '' : 'opacity-0'"
+        @load="loaded = true"
+        @error="failed = true"
+      />
+      <span v-if="failed || (!shownUrl && !online)" class="absolute inset-0 flex flex-col items-center justify-center gap-1 bg-gray-500/10 text-xs text-gray-400">
+        <UIcon name="heroicons:photo" class="size-5" aria-hidden="true" />
+        Not available
+      </span>
+      <USkeleton v-else-if="!loaded" class="absolute inset-0" />
+    </button>
+    <button
       v-else
       type="button"
       class="flex cursor-pointer items-center gap-1.5 text-left text-xs"
-      :aria-label="hasPhoto ? 'View receipt' : 'Add receipt'"
+      aria-label="Add receipt"
       @click="open"
     >
       <UIcon name="heroicons-solid:camera" class="size-3.5 shrink-0 text-gray-400" aria-hidden="true" />
-      <img v-if="shownUrl" :src="shownUrl" alt="Receipt" class="size-12 rounded-md object-cover" />
-      <span v-else-if="hasPhoto" class="text-gray-400">Receipt photo</span>
-      <span v-else class="text-gray-300 dark:text-gray-600">Add receipt</span>
+      <span class="text-gray-300 dark:text-gray-600">Add receipt</span>
     </button>
     <p v-if="message" class="mt-1 w-full text-xs text-amber-600 dark:text-amber-400" role="status">{{ message }}</p>
 
