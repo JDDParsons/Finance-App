@@ -87,6 +87,9 @@ function removePhoto() {
     else photoRemoved.value = true
 }
 
+// An open card with a photo shows it beside the fields instead of in a row below them.
+const photoBeside = computed(() => isOpen.value && (!!newPhoto.value || (!photoRemoved.value && !!hit.value?.receipt_path)))
+
 const held = useHeldCards()
 function hold(on: boolean) {
     const others = held.value.filter(id => id !== props.expenseId)
@@ -548,6 +551,10 @@ function onClickCapture(event: MouseEvent) {
                 </div>
             </ExpandRow>
 
+            <!-- The fields, with the receipt photo in the right half once there is one. The one
+                 ReceiptField only moves between grid cells, so it is never remounted. -->
+            <div :class="photoBeside ? 'grid grid-cols-[minmax(0,1fr)_40%] items-start gap-x-3' : ''">
+            <div class="min-w-0">
             <!-- Payee (not indented) -->
             <ExpandRow :open="isOpen || !!draft.entity" :expanded="isOpen">
                 <button
@@ -660,8 +667,10 @@ function onClickCapture(event: MouseEvent) {
             </ExpandRow>
             <TagField ref="tagPicker" :model-value="draft.tags" @update:model-value="handleTagsSelect" />
 
+            </div>
+
             <!-- Receipt photo: only while expanded -->
-            <ExpandRow :open="isOpen" :expanded="isOpen">
+            <ExpandRow :open="isOpen" :expanded="isOpen" class="min-w-0">
                 <ReceiptField
                     v-if="isOpen"
                     variant="row"
@@ -673,6 +682,7 @@ function onClickCapture(event: MouseEvent) {
                     @remove="removePhoto"
                 />
             </ExpandRow>
+            </div>
 
             <!-- Who created the expense (not editable, not indented), and the edit icon that becomes the green save check -->
             <div
