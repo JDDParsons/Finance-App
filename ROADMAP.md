@@ -19,7 +19,7 @@ Planned features in priority order, highest first. Started 2026-11-18. This is a
 | 9 | Language model integration for dynamic reports | Not started | `/api/bootstrap` data |
 | 10 | Settings page (manage entities and tags) | Settings, accounts move and entity rename and merge built, device check pending; tag management built (item 2), device check pending | Entities on budget hits, tags (item 2) |
 | 11 | Custom reports (shown in the app as Cash-flow summary) | First version built (filters, total and expense list); device check pending | Tags (item 2), settings (item 10) |
-| 12 | Receipt scanning (extract details from a photo) | Scope agreed (extract only, line items in notes), not started | Expense create flow, item 9 (language model plumbing) |
+| 12 | Receipt photos (store a photo on the expense; extraction later) | Scope amended: first iteration stores photos in Supabase Storage; planned, not started | Expense create flow, Supabase Storage. Extraction (second iteration) also needs item 9 |
 
 Status values: Not started, In progress, Shipped, Dropped.
 
@@ -311,33 +311,81 @@ This work is independent of the other features and can be done at any time. It a
 - Maximum date range, and how large a result is shown or paged.
 - Relationship to item 9: could a language model later produce the filters from a question?
 
-## 12. Receipt scanning (extract details from a photo)
+## 12. Receipt photos (store a photo on the expense; extraction later)
 
-**Idea (2026-11-27):** from the expense form, take a photo of a receipt. The photo is read by a vision-capable language model and the result is a fixed JSON shape (date, vendor, line items, tax, total). The details prefill the expense form for the user to check and save. The photo itself is not kept. Scope was settled the same day, see "Decided" below.
+**Amended (2026-12-03):** the first iteration stores the receipt photo in Supabase Storage and attaches it to the expense. Extracting details from the photo with a language model is a later, second iteration. The original idea (2026-11-27) was extraction first, with the photo not kept; that is now the second iteration.
 
-**Today:** nothing like this exists. Expenses are typed by hand. There is no file storage in use and no language model call (item 9 would be the first).
+**Today:** nothing like this exists. Expenses are typed by hand, and the app has no file storage in use yet.
 
-**Decided (2026-11-27)**
-- First iteration is extract only: the photo is not kept. Keeping it as proof of purchase is a later idea (Supabase Storage, a private bucket with household-only access, signed URLs).
-- Sending receipt images to the model provider is acceptable.
-- Line items are saved in the expense's notes field, one per line (new lines between items), with the tax as the final line. No new column or table. The date, vendor (payee) and total fill the existing expense fields.
-- Notes length (checked 2026-11-27): the notes column is plain `text` with no limit in the database, the routes, the offline queue or the input boxes, so a long receipt fits. To keep a long list from making collapsed cards very tall, a collapsed card shows only the first two lines of its notes, and the full text shows when expanded (built for both expense and income cards).
-- Capture: the phone camera for the first pass. Pasting an image from the clipboard on the phone is wanted as a second way in, ideally included.
-
-**Design sketch (not yet agreed in detail)**
-- The phone resizes and recompresses the photo first (about 1600px and a few hundred KB), then sends it to one new server route (for example `/api/receipts/extract`) that calls a vision-capable model with a fixed schema and validates the reply before returning it. At that size the image fits in a normal Vercel function request.
-- The result is never saved silently. A review step shows the extracted values; the user corrects them (including the notes text) and saves through the normal expense flow.
+**First iteration: store the photo**
+- Capture: the phone camera first, or a photo from the library. Pasting an image from the clipboard on the phone is wanted as a second way in, ideally included.
+- The phone resizes and recompresses the photo before upload (about 1600px and a few hundred KB) to keep uploads small on mobile connections.
+- The photo goes to a private Supabase Storage bucket with household-only access. Viewing uses signed URLs, never public links.
+- One photo per expense for now (decided 2026-12-03). The reference is a nullable column on `Budget_Hit` (for example `receipt_path`), so the photo can be opened from the expense. This is a schema change and follows the migration rules in `AGENTS.md`. Allowing several photos later would mean moving to a separate table.
+- Deleting an expense also removes its photo (see the plan below).
+- Online only. The upload needs a connection; queueing photos for later upload is a possible extension.
 - Camera capture can be a file input with `capture="environment"`, which works in a PWA without libraries. Clipboard paste needs an input that accepts pasted images (a paste handler, or the async clipboard API where the browser allows it), so check how it behaves in an installed iOS PWA before promising it.
+
+**Second iteration: extract details from the photo (not started)**
+- A vision-capable language model reads the photo and returns a fixed JSON shape (date, vendor, line items, tax, total). The details prefill the expense form for the user to check and save.
+- Line items would go into the expense's notes field, one per line, with the tax as the final line. Notes length has no limit in the database, the routes, the offline queue or the input boxes, so a long receipt fits. A collapsed card shows only the first two lines of its notes, and the full text shows when expanded (built for both expense and income cards).
+- The result is never saved silently. A review step shows the extracted values; the user corrects them (including the notes text) and saves through the normal expense flow.
+- Sending receipt images to the model provider is acceptable.
 - The API key stays on the server like the other secrets. A request limit per user or household guards against runaway cost.
-- Online only. The extraction needs a connection; queueing a photo to extract later is a possible extension.
-- Shares plumbing with item 9 (model client, key handling, cost limits), so it makes sense to build the two with one approach.
+- Shares plumbing with item 9 (model client, key handling, cost limits), so it depends on item 9.
 
 **Open questions**
-- Which model and what cost ceiling per receipt and per month? Candidates are a small, cheap model (Claude Haiku 5.5) and a larger one (Claude Sonnet 5.5). Compare accuracy on a few real receipts and the current pricing before choosing; this depends on the options, so it is not decided.
-- What if extraction is wrong or partial (faded or crumpled receipts, unusual layouts)? How is that shown, and can the user still enter the expense by hand?
-- Does the prefill replace values the user already typed, or only fill empty fields?
-- Multi-page or long receipts, and receipts in other currencies or languages.
+- For the second iteration: how are long receipts that don't fit in one photo handled, and receipts in other currencies or languages?
+- What is the household's total storage limit, and does the bucket need periodic cleanup of orphaned files?
+- Which model and what cost ceiling for the second iteration? Candidates are Claude Haiku 5.5 and Claude Sonnet 5.5. Compare accuracy on a few real receipts and the current pricing before choosing.
+- For the second iteration: what if extraction is wrong or partial (faded or crumpled receipts, unusual layouts)? Does the prefill replace values the user already typed, or only fill empty fields?
 - Does clipboard paste work in the installed iOS PWA, and what is the fallback if it does not?
+
+### Plan for the first iteration (2026-12-03)
+
+Branch: `feat/receipt-photos`.
+
+**UX (agreed)**
+- One shared receipt control for the create screen and the expense card. Expenses only, not income or transfers.
+- No photo: a bottom sheet with Take photo, Choose from library and Paste. With a photo: open it full screen, with Replace and Remove.
+- Create screen: a Receipt pill beside payee, notes and tags, showing a thumbnail once attached. The photo is held on the phone and uploaded after the expense saves.
+- Expanded card: an "Add receipt" row, or a thumbnail. Collapsed card: a small receipt icon only when there is a photo, and no capture.
+- On a card, adding, replacing and removing are draft changes: the green check saves them and cancel drops them. A card with an unsaved photo change stays open.
+- Offline, or on an expense waiting to sync: the control is disabled and says why. The rest of the expense saves as usual.
+- If the upload fails, the expense stays saved and a message says to add the photo from its card.
+
+**Database and storage** (one new migration)
+- [ ] `Budget_Hit.receipt_path`: nullable `text`, with a check that it is only set on expenses and starts with the row's `household_id/`.
+- [ ] Private bucket `receipts`, created in the migration, JPEG only, 2 MB limit.
+- [ ] Policies on `storage.objects` for select, insert and delete, limited to the folder named after `get_user_household_id()`.
+- [ ] Object path `<household_id>/<expense_id>/<random>.jpg`. A replacement gets a new name, so no cached copy of the old photo is shown.
+- [ ] Check that the create function and the expense queries return the new column.
+- [ ] Add a migration test in `tests/`.
+
+**Server**
+- [ ] `PUT /api/hits/[id]/receipt`: validate type and size, upload with the user-scoped client, set the column, then remove the old file. If setting the column fails, remove the new file.
+- [ ] `GET /api/hits/[id]/receipt`: return a short-lived signed URL.
+- [ ] `DELETE /api/hits/[id]/receipt`: clear the column, then remove the file.
+- [ ] Expense delete: remove the file after the row. Offline deletes replay through the same route.
+- [ ] File removal is best effort and safe to repeat. An occasional orphaned file is accepted for now.
+
+**Client**
+- [ ] Image preparation utility: resize to about 1600px, re-encode as JPEG. Test the sizing rules. Check iPhone HEIC photos from the library.
+- [ ] Receipt API calls and store actions that update `receipt_path` on month and report rows. Photos are never put in the offline queue or snapshots.
+- [ ] Shared `ReceiptField` component (sheet, thumbnail, full-screen view).
+- [ ] Create flow: add the pill; make `addExpense` return the saved row; upload when it has a real id. If the create was queued instead, say the photo was not saved.
+- [ ] `ExpenseCard`: add the row and collapsed icon, include the photo in the draft and `dirty`, and upload after the field changes save. A photo-only change skips the expense update.
+- [ ] Keep a card with an unsaved photo open in `ExpensesList`, `DayTransactionsSheet` and the report page, including when another card is tapped or the sheet closes.
+- [ ] New icons are literal strings in `app/` or added to `icon.clientBundle.icons`.
+
+**Checks and docs**
+- [ ] Apply the migration to local Supabase and check that another household cannot read, add or delete a photo.
+- [ ] `npm run build` and `npm test`.
+- [ ] Device check in the installed iOS app: camera, library, paste, offline, failed upload, replace, remove, delete.
+- [ ] Update `AGENTS.md` and `README.md`.
+
+**Before merging**
+- Merging to `main` applies the migration to production with no approval step. The pull request check is a dry run only, so test the migration locally first.
 
 ## Cross-cutting notes
 
