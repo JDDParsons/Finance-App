@@ -94,6 +94,21 @@ export function useHitsApi() {
     return editOrQueueOffline('expense', id, { budgetId, date, amount, entity, accountId, notes, ...(tags ? { tags } : {}) }, existing)
   }
 
+  // Receipt photos need a connection: they are never queued.
+  function uploadReceipt(id: string, photo: Blob) {
+    const body = new FormData()
+    body.append('photo', photo, 'receipt.jpg')
+    return apiFetch<{ receiptPath: string }>(`/api/hits/${id}/receipt`, { method: 'PUT', body })
+  }
+
+  function getReceiptUrl(id: string) {
+    return apiFetch<{ url: string }>(`/api/hits/${id}/receipt`)
+  }
+
+  function deleteReceipt(id: string) {
+    return apiFetch<{ receiptPath: null }>(`/api/hits/${id}/receipt`, { method: 'DELETE' })
+  }
+
   function getUserProfiles(userIds: string[]) {
     const param = userIds.join(',')
     return apiFetch<any[]>(`/api/profiles?userIds=${param}`)
@@ -116,5 +131,8 @@ export function useHitsApi() {
     deleteBudgetHit,
     updateBudgetHit,
     getUserProfiles,
+    uploadReceipt,
+    getReceiptUrl,
+    deleteReceipt,
   }
 }

@@ -63,6 +63,7 @@ const entity = ref('')
 const selectedEntity = ref<string | null>(null)
 const notes = ref('')
 const tags = ref<string[]>([])
+const receipt = ref<Blob | null>(null)
 const loading = ref(false)
 const error = ref<string | null>(null)
 const accountId = ref<string | null>(null)
@@ -88,6 +89,7 @@ function resetForm() {
   selectedEntity.value = null
   notes.value = ''
   tags.value = []
+  receipt.value = null
   error.value = null
   fromAccountId.value = ''
   toAccountId.value = ''
@@ -149,6 +151,20 @@ function close() {
   emit('closed')
 }
 
+// The expense is already saved here, so a photo that fails must not look like a failed entry.
+async function attachReceipt(saved: any, photo: Blob) {
+  if (saved.pending_sync) {
+    alert('The expense will sync later, but the photo was not saved. Add it from the expense card once it has synced.')
+    return
+  }
+  try {
+    await store.saveReceipt(saved.id, photo)
+  } catch (err) {
+    console.error('Error saving receipt:', err)
+    alert('The expense was saved, but the photo was not. Add it again from the expense card.')
+  }
+}
+
 async function handleSubmit() {
   if (!isTransfer.value && !isIncome.value && !noBudget.value && !selectedBudgetId.value) {
     alert('Please select a budget')
@@ -167,7 +183,8 @@ async function handleSubmit() {
       await store.addIncome(parseFloat(amount.value), date.value, entity.value, activeBudgetId.value, accountId.value, notes.value)
     } else {
       const budgetIdToSubmit = noBudget.value ? null : selectedBudgetId.value
-      await store.addExpense(budgetIdToSubmit, date.value, amount.value, entity.value, accountId.value, notes.value, tags.value)
+      const saved = await store.addExpense(budgetIdToSubmit, date.value, amount.value, entity.value, accountId.value, notes.value, tags.value)
+      if (receipt.value) await attachReceipt(saved, receipt.value)
     }
 
     await store.fetchAll()
@@ -247,6 +264,7 @@ async function handleSubmit() {
               v-model:selected-entity="selectedEntity"
               v-model:notes="notes"
               v-model:tags="tags"
+              v-model:receipt="receipt"
               :transaction-type="transactionType"
               :selected-budget-id="selectedBudgetId"
               :no-budget="noBudget"

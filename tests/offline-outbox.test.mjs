@@ -54,7 +54,9 @@ test('create, edit and delete APIs for expenses, income and transfers use the ou
     assert.match(hitsApi, new RegExp(`editOrQueueOffline\\('${entity}'`))
     assert.match(hitsApi, new RegExp(`deleteOrQueueOffline\\('${entity}'`))
   }
-  assert.doesNotMatch(hitsApi, /method: 'PUT'|method: 'DELETE'/)
+  // Receipt photos are the exception: they need a connection and are never queued.
+  const queued = hitsApi.replace(/function (uploadReceipt|deleteReceipt)\([\s\S]*?\n  \}/g, '')
+  assert.doesNotMatch(queued, /method: 'PUT'|method: 'DELETE'/)
   assert.match(cache, /createObjectStore\('outbox'/)
   assert.match(cache, /createIndex\('by-user', 'userId'\)/)
   assert.match(appData, /replayOfflineOperations/)

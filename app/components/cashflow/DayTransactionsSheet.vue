@@ -40,12 +40,7 @@ const subtitle = computed(() => {
 const currency = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' })
 
 // Tapping a card expands it in place so its fields can be edited. One card at a time.
-const expandedId = ref<string | null>(null)
-
-function setExpanded(id: string, isExpanded: boolean) {
-  if (isExpanded) expandedId.value = id
-  else if (expandedId.value === id) expandedId.value = null
-}
+const { expandedId, setExpanded, isHeld } = useSingleExpanded()
 
 // Each opening starts with the cards collapsed
 watch([open, () => props.date], () => { expandedId.value = null })
@@ -57,6 +52,8 @@ watch([open, () => props.date], () => { expandedId.value = null })
     side="bottom"
     :title="title"
     :description="subtitle"
+    :dismissible="!isHeld"
+    :close="!isHeld"
     :ui="{
       content: 'max-h-[85dvh] rounded-t-3xl sm:mx-auto sm:max-w-lg',
       title: 'text-2xl font-extrabold leading-tight tracking-tight',

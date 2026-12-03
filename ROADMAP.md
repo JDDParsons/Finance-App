@@ -19,7 +19,7 @@ Planned features in priority order, highest first. Started 2026-11-18. This is a
 | 9 | Language model integration for dynamic reports | Not started | `/api/bootstrap` data |
 | 10 | Settings page (manage entities and tags) | Settings, accounts move and entity rename and merge built, device check pending; tag management built (item 2), device check pending | Entities on budget hits, tags (item 2) |
 | 11 | Custom reports (shown in the app as Cash-flow summary) | First version built (filters, total and expense list); device check pending | Tags (item 2), settings (item 10) |
-| 12 | Receipt photos (store a photo on the expense; extraction later) | Scope amended: first iteration stores photos in Supabase Storage; planned, not started | Expense create flow, Supabase Storage. Extraction (second iteration) also needs item 9 |
+| 12 | Receipt photos (store a photo on the expense; extraction later) | Scope amended: first iteration (photos in Supabase Storage) built; device check pending | Expense create flow, Supabase Storage. Extraction (second iteration) also needs item 9 |
 
 Status values: Not started, In progress, Shipped, Dropped.
 
@@ -355,34 +355,34 @@ Branch: `feat/receipt-photos`.
 - If the upload fails, the expense stays saved and a message says to add the photo from its card.
 
 **Database and storage** (one new migration)
-- [ ] `Budget_Hit.receipt_path`: nullable `text`, with a check that it is only set on expenses and starts with the row's `household_id/`.
-- [ ] Private bucket `receipts`, created in the migration, JPEG only, 2 MB limit.
-- [ ] Policies on `storage.objects` for select, insert and delete, limited to the folder named after `get_user_household_id()`.
-- [ ] Object path `<household_id>/<expense_id>/<random>.jpg`. A replacement gets a new name, so no cached copy of the old photo is shown.
-- [ ] Check that the create function and the expense queries return the new column.
-- [ ] Add a migration test in `tests/`.
+- [x] `Budget_Hit.receipt_path`: nullable `text`, with a check that it is only set on expenses and starts with the row's `household_id/`.
+- [x] Private bucket `receipts`, created in the migration, JPEG only, 2 MB limit.
+- [x] Policies on `storage.objects` for select, insert and delete, limited to the folder named after `get_user_household_id()`.
+- [x] Object path `<household_id>/<expense_id>/<random>.jpg`. A replacement gets a new name, so no cached copy of the old photo is shown.
+- [x] Check that the create function and the expense queries return the new column.
+- [x] Add a migration test in `tests/`.
 
 **Server**
-- [ ] `PUT /api/hits/[id]/receipt`: validate type and size, upload with the user-scoped client, set the column, then remove the old file. If setting the column fails, remove the new file.
-- [ ] `GET /api/hits/[id]/receipt`: return a short-lived signed URL.
-- [ ] `DELETE /api/hits/[id]/receipt`: clear the column, then remove the file.
-- [ ] Expense delete: remove the file after the row. Offline deletes replay through the same route.
-- [ ] File removal is best effort and safe to repeat. An occasional orphaned file is accepted for now.
+- [x] `PUT /api/hits/[id]/receipt`: validate type and size, upload with the user-scoped client, set the column, then remove the old file. If setting the column fails, remove the new file.
+- [x] `GET /api/hits/[id]/receipt`: return a short-lived signed URL.
+- [x] `DELETE /api/hits/[id]/receipt`: clear the column, then remove the file.
+- [x] Expense delete: remove the file after the row. Offline deletes replay through the same route.
+- [x] File removal is best effort and safe to repeat. An occasional orphaned file is accepted for now.
 
 **Client**
-- [ ] Image preparation utility: resize to about 1600px, re-encode as JPEG. Test the sizing rules. Check iPhone HEIC photos from the library.
-- [ ] Receipt API calls and store actions that update `receipt_path` on month and report rows. Photos are never put in the offline queue or snapshots.
-- [ ] Shared `ReceiptField` component (sheet, thumbnail, full-screen view).
-- [ ] Create flow: add the pill; make `addExpense` return the saved row; upload when it has a real id. If the create was queued instead, say the photo was not saved.
-- [ ] `ExpenseCard`: add the row and collapsed icon, include the photo in the draft and `dirty`, and upload after the field changes save. A photo-only change skips the expense update.
-- [ ] Keep a card with an unsaved photo open in `ExpensesList`, `DayTransactionsSheet` and the report page, including when another card is tapped or the sheet closes.
-- [ ] New icons are literal strings in `app/` or added to `icon.clientBundle.icons`.
+- [x] Image preparation utility: resize to about 1600px, re-encode as JPEG. Test the sizing rules. Checking iPhone HEIC photos is part of the device check.
+- [x] Receipt API calls and store actions that update `receipt_path` on month and report rows. Photos are never put in the offline queue or snapshots.
+- [x] Shared `ReceiptField` component (sheet, thumbnail, full-screen view).
+- [x] Create flow: add the pill; make `addExpense` return the saved row; upload when it has a real id. If the create was queued instead, say the photo was not saved.
+- [x] `ExpenseCard`: add the row and collapsed icon, include the photo in the draft and `dirty`, and upload after the field changes save. A photo-only change skips the expense update.
+- [x] Keep a card with an unsaved photo open in `ExpensesList`, `DayTransactionsSheet` and the report page, including when another card is tapped or the sheet closes.
+- [x] New icons are literal strings in `app/` or added to `icon.clientBundle.icons`.
 
 **Checks and docs**
-- [ ] Apply the migration to local Supabase and check that another household cannot read, add or delete a photo.
-- [ ] `npm run build` and `npm test`.
+- [x] Apply the migration to local Supabase and check that another household cannot read, add or delete a photo.
+- [x] `npm run build` and `npm test`.
 - [ ] Device check in the installed iOS app: camera, library, paste, offline, failed upload, replace, remove, delete.
-- [ ] Update `AGENTS.md` and `README.md`.
+- [x] Update `AGENTS.md` and `README.md`.
 
 **Before merging**
 - Merging to `main` applies the migration to production with no approval step. The pull request check is a dry run only, so test the migration locally first.
