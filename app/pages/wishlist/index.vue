@@ -22,10 +22,6 @@ onUnmounted(() => document.removeEventListener('visibilitychange', refreshToday)
 
 const savingsFigures = computed(() => buildWishlistFigures(savingsStore.knownTotals, today.value))
 
-const currency = new Intl.NumberFormat('en-CA', { style: 'currency', currency: 'CAD' })
-const formatSavings = (value: number | null) => (value === null ? 'No data' : currency.format(value))
-const tone = (value: number | null) => (value !== null && value < 0 ? 'text-red-600 dark:text-red-400' : 'text-highlighted')
-
 const tab = ref<WishlistStatus>('considering')
 const tabs = computed(() => [
   { value: 'considering' as const, label: `Considering (${store.counts.considering})` },
@@ -92,30 +88,7 @@ async function confirmBought(record: boolean) {
         <WishlistHeader @add="openAdd" />
       </div>
 
-      <div class="flex flex-col gap-3 pb-28 pt-4 lg:grid lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] lg:items-start lg:gap-4 lg:pb-6">
-        <GlowCard title="Your savings" class="lg:sticky lg:top-4">
-          <dl class="mt-2 grid grid-cols-3 gap-2">
-            <StatTile label="Last month" :tone="tone(savingsFigures.lastMonthSavings)">
-              {{ formatSavings(savingsFigures.lastMonthSavings) }}
-            </StatTile>
-            <StatTile label="Last 3 months" :tone="tone(savingsFigures.last3Savings)">
-              {{ formatSavings(savingsFigures.last3Savings) }}
-            </StatTile>
-            <StatTile label="Per month" :tone="tone(savingsFigures.averageSavings)">
-              {{ formatSavings(savingsFigures.averageSavings) }}
-            </StatTile>
-          </dl>
-          <p class="mt-3 text-xs text-muted">
-            <template v-if="savingsFigures.last3Months">
-              Completed months only: {{ savingsFigures.last3Label }}.
-            </template>
-            <template v-else>No completed months with data yet.</template>
-            Savings are income minus expenses.
-            <NuxtLink to="/savings" class="font-semibold text-pink-600 underline dark:text-pink-400">View savings</NuxtLink>
-          </p>
-        </GlowCard>
-
-        <div class="flex flex-col gap-3">
+      <div class="flex flex-col gap-3 pb-28 pt-4 lg:pb-6">
           <SegmentedControl
             label="Wishlist items by status"
             :options="tabs"
@@ -149,7 +122,6 @@ async function confirmBought(record: boolean) {
               Add an item
             </UButton>
           </div>
-        </div>
       </div>
     </UContainer>
 

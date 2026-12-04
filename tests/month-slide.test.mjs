@@ -77,7 +77,7 @@ test('only a month picked with the buttons slides, so launching on a saved month
 })
 
 test('every page with the month picker marks what slides', async () => {
-  for (const page of ['home', 'budgets/index', 'budgets/[id]', 'budgets/create', 'cashflow/index', 'savings/index']) {
+  for (const page of ['home', 'budgets/index', 'budgets/[id]', 'budgets/create', 'cashflow/index', 'breakdown/index']) {
     const source = await read(`app/pages/${page}.vue`)
     assert.match(source, /<MonthSelector \/>[\s\S]*data-month-content/, page)
   }

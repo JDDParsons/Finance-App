@@ -319,14 +319,20 @@ const chartFigures = computed(() => [
         >
         <div class="space-y-2">
             <div class="grid grid-cols-2 gap-3 pb-28 pt-3 lg:grid-rows-[auto_1fr] lg:pb-6">
-                <HomeRemainingCard
-                    class="col-span-2"
-                    :income="donutIncome.amount"
-                    :expenses="totalExpenses"
-                    :month-name="monthTitle"
-                    :first-name="profileStore.profile?.first_name"
-                    :loading="store.loading"
-                />
+                <!-- Tapping the card opens the month's income and expenses -->
+                <NuxtLink
+                    to="/breakdown"
+                    class="col-span-2 block rounded-2xl focus-visible:outline-2 focus-visible:outline-primary"
+                >
+                    <HomeRemainingCard
+                        :income="donutIncome.amount"
+                        :expenses="totalExpenses"
+                        :month-name="monthTitle"
+                        :first-name="profileStore.profile?.first_name"
+                        :loading="store.loading"
+                    />
+                    <span class="sr-only">View the monthly breakdown</span>
+                </NuxtLink>
 
                 <HomeChartCarousel class="col-span-2" :labels="['Expenses and income', 'Cumulative expenses', 'Budget allocation']">
                     <GlowCard
