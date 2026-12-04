@@ -38,8 +38,11 @@ const overspent = computed(() => !props.loading && remaining.value.isOverspent)
          the same gradient as the text beside it. -->
     <HomeMoneyTree gradient class="pointer-events-none absolute bottom-0 left-2 -z-10 h-28 max-[359px]:h-20" />
 
+    <!-- Says that the card opens something -->
+    <UIcon name="heroicons:chevron-right-20-solid" class="absolute right-3 top-3 size-5 text-gray-400" aria-hidden="true" />
+
     <!-- Above the tree, so it can use the full width -->
-    <HomeGreeting class="mb-3" :first-name="firstName" />
+    <HomeGreeting class="mb-3 pr-6" :first-name="firstName" />
 
     <!-- Kept clear of the tree on the left, with the amount to its right -->
     <div class="flex min-h-24 flex-col items-end justify-center pl-28 text-right">

@@ -94,10 +94,21 @@ export const useSavingsStore = defineStore('savings', () => {
     months.value.reduce((sum, m) => sum + (m.hasData ? m.savings : 0), 0)
   )
 
-  async function fetchMonth(year: number, month: number, force = false, silent = false) {
-    const key = cacheKey(year, month)
-    if (!force && cache.value[key] !== undefined) return
+  // Months being fetched, so that asking again meanwhile does not send the requests again
+  const inFlight = new Map<string, Promise<void>>()
 
+  function fetchMonth(year: number, month: number, force = false, silent = false) {
+    const key = cacheKey(year, month)
+    if (!force && cache.value[key] !== undefined) return Promise.resolve()
+    const running = inFlight.get(key)
+    if (running) return running
+    const request = loadMonth(year, month, silent).finally(() => inFlight.delete(key))
+    inFlight.set(key, request)
+    return request
+  }
+
+  async function loadMonth(year: number, month: number, silent: boolean) {
+    const key = cacheKey(year, month)
     if (!silent) loadingKeys.value = new Set([...loadingKeys.value, key])
     try {
       const [incomeRows, expenseRows] = await Promise.all([
@@ -109,7 +120,8 @@ export const useSavingsStore = defineStore('savings', () => {
       cache.value = { ...cache.value, [key]: { income: totalIncome, expenses: totalExpenses } }
     } catch (e: any) {
       error.value = e?.message || 'Failed to load savings data.'
-      cache.value = { ...cache.value, [key]: null }
+      // Totals already held stay: a failed refresh does not remove them
+      cache.value = { ...cache.value, [key]: cache.value[key] ?? null }
     } finally {
       if (!silent) {
         const next = new Set(loadingKeys.value)
@@ -154,14 +166,23 @@ export const useSavingsStore = defineStore('savings', () => {
     return [...byKey.values()]
   })
 
-  /** Makes sure the 3 completed months before today's are loaded (not the current one). */
-  async function ensureRecentCompleted(today: Date) {
+  /**
+   * Makes sure the completed months before today's are loaded (not the current one).
+   * With `refresh`, months already held are fetched again, without a loading state.
+   */
+  async function ensureCompleted(today: Date, count: number, refresh = false) {
     const year = today.getFullYear()
     const month = today.getMonth() + 1
-    await Promise.all([1, 2, 3].map((back) => {
-      const target = offsetMonth(year, month, -back)
-      return fetchMonth(target.year, target.month)
+    await Promise.all(Array.from({ length: count }, (_, index) => {
+      const target = offsetMonth(year, month, -(index + 1))
+      const held = cache.value[cacheKey(target.year, target.month)] !== undefined
+      return fetchMonth(target.year, target.month, refresh, held)
     }))
+  }
+
+  /** The 3 completed months the wishlist compares with. */
+  function ensureRecentCompleted(today: Date) {
+    return ensureCompleted(today, 3)
   }
 
   // Re-fetch when selected month changes
@@ -205,6 +226,7 @@ export const useSavingsStore = defineStore('savings', () => {
     fetchAll,
     ensureLoaded,
     knownTotals,
+    ensureCompleted,
     ensureRecentCompleted,
     invalidateCache,
     hydrate,

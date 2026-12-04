@@ -62,7 +62,8 @@ test('the wishlist page is its own route and leaves savings alone', () => {
   assert.match(page, /class="pt-page-top"/)
   assert.doesNotMatch(page, /<MonthSelector/)
   assert.match(page, /ensureRecentCompleted/)
-  assert.match(page, /to="\/savings"/)
+  // The savings totals live on the savings page
+  assert.doesNotMatch(page, /Your savings/)
   // The savings page keeps its own chart
   assert.match(read('app/pages/savings/index.vue'), /Savings trend/)
 })

@@ -72,7 +72,7 @@ test('only the home page greets, inside the remaining card above the amount', as
 })
 
 test('pages that depend on the month have the picker in their body', async () => {
-  for (const page of ['home', 'budgets/index', 'budgets/[id]', 'budgets/create', 'cashflow/index', 'savings/index']) {
+  for (const page of ['home', 'budgets/index', 'budgets/[id]', 'budgets/create', 'cashflow/index', 'breakdown/index']) {
     const source = await read(`app/pages/${page}.vue`)
     assert.match(source, /<UContainer[^>]*>[\s\S]*<MonthSelector \/>/, page)
   }
@@ -113,7 +113,7 @@ test('the way back is a white button between previous and next, with no warning'
   assert.match(picker, /v-if="next"[\s\S]*?first:ml-auto[\s\S]*?@click="select\(next\)"/)
   assert.doesNotMatch(picker, /:disabled="!(current|next)"/)
   assert.doesNotMatch(picker, /yellow|exclamation-triangle/)
-  for (const page of ['home', 'budgets/index', 'budgets/[id]', 'budgets/create', 'cashflow/index', 'savings/index']) {
+  for (const page of ['home', 'budgets/index', 'budgets/[id]', 'budgets/create', 'cashflow/index', 'breakdown/index']) {
     assert.doesNotMatch(await read(`app/pages/${page}.vue`), /OtherMonthBanner/, page)
   }
 })

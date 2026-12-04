@@ -1,26 +1,26 @@
 <script setup lang="ts">
-import { useFinanceStore } from '~/stores/finance'
 import { useSavingsStore } from '~/stores/savings'
 import { useSavingsTrend } from '~/composables/useSavingsTrend'
 import { chartGradient } from '../../../utils/chartGradient'
+import { createTooltipToggle } from '../../../utils/chartTooltipToggle'
+import { buildCompletedMonths } from '../../../utils/savingsChart'
+import { buildWishlistFigures } from '../../../utils/wishlistFigures'
 
 useHead({ title: 'Savings | Budgify' })
 import { Bar } from 'vue-chartjs'
 import {
   Chart as ChartJS,
-  LineElement,
   BarElement,
-  PointElement,
   LinearScale,
   CategoryScale,
   Tooltip,
-  Filler
+  Legend
 } from 'chart.js'
 
-ChartJS.register(LineElement, BarElement, PointElement, LinearScale, CategoryScale, Tooltip, Filler)
+ChartJS.register(BarElement, LinearScale, CategoryScale, Tooltip, Legend)
 
-const financeStore = useFinanceStore()
 const savingsStore = useSavingsStore()
+const appData = useAppData()
 
 function formatCurrency(value: number) {
   const abs = Math.abs(value)
@@ -28,141 +28,107 @@ function formatCurrency(value: number) {
   return value < 0 ? `-${formatted}` : formatted
 }
 
-const MONTH_NAMES = [
-  'January', 'February', 'March', 'April', 'May', 'June',
-  'July', 'August', 'September', 'October', 'November', 'December'
-]
+// The page is about completed months, whichever month is open elsewhere. The app can
+// stay open into a new month, so "today" is read again on return.
+const today = ref(new Date())
+const refreshToday = () => { today.value = new Date() }
+const MONTHS_HELD = 12
 
-// True when the user's selected month is the current real calendar month
-const isCurrentRealMonth = computed(() => {
-  const today = new Date()
-  return (
-    financeStore.selectedMonth.year === today.getFullYear() &&
-    financeStore.selectedMonth.month === today.getMonth() + 1
-  )
+function loadMonths(refresh = false) {
+  if (!appData.isOffline.value) void savingsStore.ensureCompleted(today.value, MONTHS_HELD, refresh)
+}
+
+onMounted(() => {
+  document.addEventListener('visibilitychange', refreshToday)
+  // Fetched again on each visit, as an entry may have been added to a past month
+  loadMonths(true)
 })
+onUnmounted(() => document.removeEventListener('visibilitychange', refreshToday))
+// A reload of the app data can replace the totals with ones that miss the oldest month
+watch([today, () => savingsStore.knownTotals], () => loadMonths())
 
-const currentMonthName = computed(() => MONTH_NAMES[financeStore.selectedMonth.month - 1])
-
-// Reverse so chart reads oldest → newest (left → right)
-// Exclude the current (incomplete) month from the chart when viewing the real current month
 const chartSpan = ref(6)
 const spanOptions = [3, 6, 12].map(span => ({ value: span, label: `${span}M` }))
 
-const chartMonths = computed(() => {
-  const sliced = savingsStore.months.slice(0, chartSpan.value)
-  const reversed = [...sliced].reverse()
-  if (!isCurrentRealMonth.value) return reversed
-  // Mark the last entry as pending and substitute unallocated income as the projected savings
-  return reversed.map((m: any, i: number) =>
-    i === reversed.length - 1
-      ? { ...m, isPending: true, savings: unallocatedIncome.value }
-      : m
-  )
-})
+// Oldest to newest (left to right), ending with the month before today's
+const chartMonths = computed(() => buildCompletedMonths(savingsStore.knownTotals, today.value, chartSpan.value))
 
-// Running cumulative total; null for months with no data (gap in line)
-const cumulativeData = computed(() => {
-  let running = 0
-  return chartMonths.value.map((m: any) => {
-    if (!m.hasData) return null
-    running += m.savings
-    return running
-  })
+// Each month is one bar: its expenses laid over its income, both from zero, so the green
+// left showing is what was not spent. Each fill runs from light to deep, like the Home
+// gauge.
+const BAR_COLORS = {
+  income: ['#86efac', '#22c55e'],
+  expenses: ['#fbbf24', '#ea580c'],
+}
+const barFill = (key: 'income' | 'expenses') =>
+  ({ chart }: any) => chartGradient(chart, 'down', BAR_COLORS[key])
+
+const dataset = (label: string, key: 'income' | 'expenses', order: number) => ({
+  label,
+  data: chartMonths.value.map(m => m.hasData ? m[key] : null),
+  backgroundColor: barFill(key),
+  // The gradients are too small to read in the legend, so it has flat colours
+  legendFill: BAR_COLORS[key][1],
+  borderRadius: 4,
+  // The lower number is drawn on top
+  order,
 })
 
 const chartData = computed(() => ({
-  labels: chartMonths.value.map((m: any) => m.label.split(' ')[0]),
+  labels: chartMonths.value.map(m => m.label.split(' ')[0]),
   datasets: [
-    {
-      type: 'bar' as const,
-      label: 'Monthly Savings',
-      data: chartMonths.value.map((m: any) => m.hasData ? m.savings : null),
-      // Light to deep, like the Home gauge: green for saved, amber for short
-      backgroundColor: ({ chart, dataIndex }: any) => chartGradient(chart, 'down',
-        (chartMonths.value[dataIndex]?.savings ?? 0) >= 0
-          ? ['#4ade80', '#059669']
-          : ['#fbbf24', '#ea580c']
-      ),
-      borderWidth: 0,
-      borderRadius: 6,
-      order: 2
-    },
-    {
-      type: 'line' as const,
-      label: 'Cumulative Savings',
-      data: cumulativeData.value,
-      borderColor: '#34d399',
-      backgroundColor: 'rgba(52,211,153,0.1)',
-      pointBackgroundColor: '#34d399',
-      borderWidth: 3,
-      pointRadius: 4,
-      tension: 0.3,
-      fill: false,
-      spanGaps: true,
-      order: 1
-    }
-  ]
+    dataset('Income', 'income', 2),
+    dataset('Expenses', 'expenses', 1),
+  ],
 }))
 
-// Plugin: draws diagonal stripes over the current (pending) month's bar
-const currentMonthOverlayPlugin = {
-  id: 'currentMonthOverlay',
-  afterDraw(chart: any) {
-    if (!isCurrentRealMonth.value) return
-    const meta = chart.getDatasetMeta(0)
-    if (!meta?.data?.length) return
-    const bar = meta.data[meta.data.length - 1]
-    if (!bar) return
-    const { ctx } = chart
-    const bx = bar.x
-    const bw = bar.width ?? 0
-    const top = Math.min(bar.y, bar.base)
-    const height = Math.abs(bar.base - bar.y)
-    if (height < 1) return
-    ctx.save()
-    ctx.beginPath()
-    // Rounded at the same end as the bar, where the browser can
-    const isSaved = bar.y <= bar.base
-    if (ctx.roundRect) ctx.roundRect(bx - bw / 2, top, bw, height, isSaved ? [6, 6, 0, 0] : [0, 0, 6, 6])
-    else ctx.rect(bx - bw / 2, top, bw, height)
-    ctx.clip()
-    ctx.strokeStyle = 'rgba(255,255,255,0.35)'
-    ctx.lineWidth = 3
-    const spacing = 7
-    for (let i = -(height + bw); i < bw + height; i += spacing) {
-      ctx.beginPath()
-      ctx.moveTo(bx - bw / 2 + i, top)
-      ctx.lineTo(bx - bw / 2 + i + height, top + height)
-      ctx.stroke()
-    }
-    ctx.restore()
-  }
-}
+// A tap on a bar opens that month's tooltip. A second tap on it, or a tap anywhere
+// else on the chart, closes it.
+const barTooltip = createTooltipToggle()
+// Another range puts other months in the same places, so the first tap opens again
+watch(chartSpan, barTooltip.reset)
 
 const chartOptions = {
   responsive: true,
   maintainAspectRatio: false,
+  onClick: barTooltip.onClick,
+  onHover: barTooltip.onHover,
+  interaction: { mode: 'index' as const, intersect: true },
   plugins: {
     legend: {
       display: true,
-      labels: { boxWidth: 12, padding: 16 }
+      // Flat colours to match the bars
+      labels: {
+        boxWidth: 12,
+        padding: 16,
+        generateLabels: (chart: any) => chart.data.datasets.map((dataset: any, index: number) => ({
+          text: dataset.label,
+          fillStyle: dataset.legendFill,
+          fontColor: '#9ca3af',
+          lineWidth: 0,
+          hidden: !chart.isDatasetVisible(index),
+          datasetIndex: index,
+        })),
+      },
     },
+    // One line for the month: what was saved
     tooltip: {
+      displayColors: false,
+      filter: (_item: unknown, index: number) => index === 0,
       callbacks: {
-        label: (ctx: any) =>
-          ctx.raw !== null
-            ? `${ctx.dataset.label}: ${formatCurrency(ctx.raw)}`
-            : 'No data'
+        label: (ctx: any) => `Savings: ${formatCurrency(chartMonths.value[ctx.dataIndex]!.savings)}`
       }
     }
   },
   scales: {
     x: {
+      stacked: true,
       grid: { display: false },
       border: { display: false }
     },
     y: {
+      stacked: false,
+      beginAtZero: true,
       ticks: {
         display: true,
         callback: (value: any) => {
@@ -183,48 +149,20 @@ const chartOptions = {
   }
 }
 
-// ── Savings breakdown ────────────────────────────────────────────────────────
-
-const totalIncome = computed(() =>
-  financeStore.income.reduce((sum: number, r: any) => sum + (Number(r.amount) || 0), 0)
-)
-
-const totalBudgeted = computed(() =>
-  financeStore.budgets
-    .filter((b: any) => (b.currentPeriod?.amount || 0) > 0 || (b.totalHitAmount || 0) > 0)
-    .reduce((sum: number, b: any) => sum + (Number(b.currentPeriod?.amount) || 0), 0)
-)
-
-// Income not committed to any budget (used for current-month projected savings in chart)
-const unallocatedIncome = computed(() => totalIncome.value - totalBudgeted.value)
-
-const isSlideoverOpen = ref(false)
-
-// Net savings note for the chart's visible range (excludes current pending month)
-const chartSummaryNote = computed(() => {
-  const allMonths = chartMonths.value.filter((m: any) => m.hasData)
-  if (allMonths.length === 0) return null
-  const total = allMonths.reduce((s: number, m: any) => s + m.savings, 0)
-  // Use oldest non-pending month for the "since" label when possible
-  const oldest = allMonths.find((m: any) => !m.isPending) ?? allMonths[0]
-  const currentYear = new Date().getFullYear()
-  const since = oldest.year === currentYear
-    ? MONTH_NAMES[oldest.month - 1]
-    : `${MONTH_NAMES[oldest.month - 1]} ${oldest.year}`
-  const amt = '$' + Math.abs(total).toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 0 })
-  const positive = total >= 0
-
-  if (isCurrentRealMonth.value) {
-    const currentFull = MONTH_NAMES[financeStore.selectedMonth.month - 1]
-    return positive
-      ? { prefix: `Based on your budgets, you could save around `, amount: amt, suffix: ` from ${since} through end of ${currentFull}`, positive }
-      : { prefix: `You're on track to overspend `, amount: amt, suffix: ` since ${since} through end of ${currentFull}`, positive }
-  }
-
-  return positive
-    ? { prefix: "You saved ", amount: amt, suffix: ` from ${since}`, positive }
-    : { prefix: "You overspent ", amount: amt, suffix: ` from ${since}`, positive }
-})
+// "Your savings" card
+const savingsFigures = computed(() => buildWishlistFigures(savingsStore.knownTotals, today.value))
+const wholeDollars = new Intl.NumberFormat('en-CA', { style: 'currency', currency: 'CAD', maximumFractionDigits: 0 })
+const formatSavings = (value: number | null) => (value === null ? 'No data' : wholeDollars.format(value))
+// Savings over the months the tabs have chosen, and their average per month. Months
+// with no data are left out, so they do not pull the average down. Null with no data.
+const spanMonthsWithData = computed(() => chartMonths.value.filter(m => m.hasData))
+const spanSavings = computed(() => spanMonthsWithData.value.length
+  ? spanMonthsWithData.value.reduce((sum, m) => sum + m.savings, 0)
+  : null)
+const spanAverage = computed(() => spanSavings.value === null
+  ? null
+  : spanSavings.value / spanMonthsWithData.value.length)
+const tone = (value: number | null) => (value !== null && value < 0 ? 'text-red-600 dark:text-red-400' : 'text-highlighted')
 
 const { savingsTrend } = useSavingsTrend(chartMonths)
 
@@ -248,10 +186,27 @@ const compoundProjection = computed(() => {
   <div class="min-h-screen">
     <UContainer class="max-w-none">
       <div class="pt-page-top">
-        <MonthSelector />
+        <SavingsHeader />
       </div>
 
-    <div data-month-content class="flex flex-col gap-3 pb-28 pt-4 lg:pb-6">
+    <div class="flex flex-col gap-3 pb-28 pt-4 lg:pb-6">
+
+      <!-- Chooses the months for the middle figure below, the chart and the projection -->
+      <SegmentedControl class="mx-auto w-full max-w-56" label="Months shown" :options="spanOptions" :selected="chartSpan" @select="chartSpan = $event" />
+
+      <GlowCard title="Your savings">
+        <dl class="mt-2 grid grid-cols-3 gap-2">
+          <StatTile label="Last month" :tone="tone(savingsFigures.lastMonthSavings)">
+            {{ formatSavings(savingsFigures.lastMonthSavings) }}
+          </StatTile>
+          <StatTile :label="`Last ${chartSpan} months`" :tone="tone(spanSavings)">
+            {{ formatSavings(spanSavings) }}
+          </StatTile>
+          <StatTile :label="`${chartSpan}-month average`" :tone="tone(spanAverage)">
+            {{ formatSavings(spanAverage) }}
+          </StatTile>
+        </dl>
+      </GlowCard>
 
       <GlowCard title="Savings trend">
         <!-- Savings trend summary -->
@@ -263,25 +218,8 @@ const compoundProjection = computed(() => {
 
         <div class="mt-3 h-64 lg:h-96">
           <USkeleton v-if="savingsStore.loading" class="w-full h-full rounded-xl" />
-          <Bar v-else :data="chartData" :options="chartOptions" :plugins="[currentMonthOverlayPlugin]" />
+          <Bar v-else :data="chartData" :options="chartOptions" :plugins="[barTooltip.closeOutside]" />
         </div>
-
-        <SegmentedControl class="mx-auto mt-3 max-w-56" label="Months shown" :options="spanOptions" :selected="chartSpan" @select="chartSpan = $event" />
-
-        <p v-if="chartSummaryNote" class="mt-3 text-center text-sm text-muted">
-          {{ chartSummaryNote.prefix }}<span :class="chartSummaryNote.positive ? 'text-green-600 dark:text-green-400' : 'text-amber-500 dark:text-amber-400'" class="font-bold">{{ chartSummaryNote.amount }}</span>{{ chartSummaryNote.suffix }}.
-        </p>
-
-        <UButton
-          color="neutral"
-          variant="soft"
-          icon="heroicons:banknotes"
-          class="mt-3 justify-center rounded-full font-bold"
-          block
-          @click="isSlideoverOpen = true"
-        >
-          View breakdown
-        </UButton>
       </GlowCard>
 
       <!-- 10-year compound interest projection -->
@@ -292,27 +230,6 @@ const compoundProjection = computed(() => {
           <StatTile label="In 10 years" tone="text-green-600 dark:text-green-400">{{ compoundProjection.future }}</StatTile>
         </dl>
       </GlowCard>
-
-      <!-- Savings breakdown slideover -->
-      <USlideover v-model:open="isSlideoverOpen" class="w-full sm:max-w-md">
-        <template #content>
-          <div class="flex flex-col h-full">
-            <div class="flex items-center justify-between px-4 border-b border-gray-200 dark:border-gray-700" style="padding-top: max(1rem, env(safe-area-inset-top)); padding-bottom: 1rem;">
-              <h3 class="text-lg font-bold text-gray-800 dark:text-gray-100">{{ currentMonthName }} Breakdown</h3>
-              <button
-                type="button"
-                class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 transition-colors"
-                @click="isSlideoverOpen = false"
-              >
-                <UIcon name="heroicons:x-mark" class="w-5 h-5" />
-              </button>
-            </div>
-            <div class="flex-1 overflow-y-auto p-4">
-              <SavingsBreakdownByBudget />
-            </div>
-          </div>
-        </template>
-      </USlideover>
 
     </div>
     </UContainer>

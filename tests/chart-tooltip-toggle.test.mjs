@@ -99,6 +99,36 @@ test('closing waits until Chart.js has finished with the click', () => {
   assert.equal(cleared, true)
 })
 
+test('a tap that misses every element closes the tooltip, even outside the drawing area', () => {
+  const { shown, toggle, tap } = setup()
+  const chart = (hits) => ({
+    getElementsAtEventForMode: () => hits,
+    tooltip: { setActiveElements: elements => { shown.tooltip = elements } },
+    setActiveElements: elements => { shown.chart = elements },
+  })
+
+  tap(day(4))
+  const onElement = { event: { type: 'click' } }
+  toggle.closeOutside.afterEvent(chart(day(4)), onElement)
+  toggle.closeOutside.afterEvent(chart([]), { event: { type: 'mousemove' } })
+  assert.deepEqual(shown.tooltip, at(4))
+
+  const away = { event: { type: 'click' } }
+  toggle.closeOutside.afterEvent(chart([]), away)
+  assert.deepEqual(shown, { tooltip: [], chart: [] })
+  assert.equal(away.changed, true)
+  tap(day(4))
+  assert.deepEqual(shown.tooltip, at(4))
+})
+
+test('the savings chart closes its tooltip on a second tap', async () => {
+  const page = await read('app/pages/savings/index.vue')
+
+  assert.match(page, /onClick: barTooltip\.onClick,\s+onHover: barTooltip\.onHover,/)
+  assert.match(page, /watch\(chartSpan, barTooltip\.reset\)/)
+  assert.match(page, /:plugins="\[barTooltip\.closeOutside\]"/)
+})
+
 test('both home charts close their tooltips on a second tap', async () => {
   const homePage = await read('app/pages/home.vue')
   const trends = await read('app/components/home/CumulativeSpendingChart.vue')
