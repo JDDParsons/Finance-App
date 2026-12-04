@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { useSavingsStore } from '~/stores/savings'
 import { useSavingsTrend } from '~/composables/useSavingsTrend'
+import { chartGradient } from '../../../utils/chartGradient'
 import { createTooltipToggle } from '../../../utils/chartTooltipToggle'
 import { buildCompletedMonths } from '../../../utils/savingsChart'
 import { buildWishlistFigures } from '../../../utils/wishlistFigures'
-import { stripePattern } from '../../../utils/stripePattern'
 
 useHead({ title: 'Savings | Budgify' })
 import { Bar } from 'vue-chartjs'
@@ -53,32 +53,53 @@ const spanOptions = [3, 6, 12].map(span => ({ value: span, label: `${span}M` }))
 // Oldest to newest (left to right), ending with the month before today's
 const chartMonths = computed(() => buildCompletedMonths(savingsStore.knownTotals, today.value, chartSpan.value))
 
-// Each month is one bar stacking its income, expenses and savings. A month that spent
-// more than it earned has the shortfall in red below zero.
-const BAR_COLORS = { income: '#16a34a', expenses: '#ea580c', savings: '#eab308', shortfall: '#dc2626' }
-const colorMode = useColorMode()
+// Each month is one bar: its expenses laid over its income, both from zero, so the green
+// left showing is what was not spent. Each fill runs from light to deep, like the Home
+// gauge.
+const BAR_COLORS = {
+  income: ['#86efac', '#22c55e'],
+  expenses: ['#fbbf24', '#ea580c'],
+  shortfall: ['#f87171', '#dc2626'],
+}
 
-const chartData = computed(() => {
-  // Income and expenses are striped, in white on the light page and dark on the dark one
-  const stripe = colorMode.value === 'dark' ? 'rgb(15 23 43 / 0.6)' : 'rgb(255 255 255 / 0.65)'
-  const dataset = (label: string, key: 'income' | 'expenses' | 'savings', fill: CanvasPattern | string) => ({
-    label,
-    data: chartMonths.value.map(m => m.hasData ? m[key] : null),
-    backgroundColor: chartMonths.value.map(m => key === 'savings' && m.savings < 0 ? BAR_COLORS.shortfall : fill),
-    // The legend shows the usual fill, even when the first month's bar is a shortfall
-    legendFill: fill,
-    borderRadius: 4,
-  })
+// Expenses over the income would hide it, so the part above the income is red instead,
+// and where the red starts is how much came in.
+function expensesFill({ chart, dataIndex }: any) {
+  const plain = chartGradient(chart, 'down', BAR_COLORS.expenses)
+  const month = chartMonths.value[dataIndex]
+  const scale = chart.scales?.y
+  if (!month || month.savings >= 0 || !scale) return plain
 
-  return {
-    labels: chartMonths.value.map(m => m.label.split(' ')[0]),
-    datasets: [
-      dataset('Income', 'income', stripePattern(BAR_COLORS.income, stripe)),
-      dataset('Expenses', 'expenses', stripePattern(BAR_COLORS.expenses, stripe)),
-      dataset('Savings', 'savings', BAR_COLORS.savings),
-    ],
-  }
+  const top = scale.getPixelForValue(month.expenses)
+  const base = scale.getPixelForValue(0)
+  if (!(base > top)) return plain
+  const split = Math.min(Math.max((scale.getPixelForValue(month.income) - top) / (base - top), 0), 1)
+  const fill = chart.ctx.createLinearGradient(0, top, 0, base)
+  fill.addColorStop(0, BAR_COLORS.shortfall[0]!)
+  fill.addColorStop(split, BAR_COLORS.shortfall[1]!)
+  fill.addColorStop(split, BAR_COLORS.expenses[0]!)
+  fill.addColorStop(1, BAR_COLORS.expenses[1]!)
+  return fill
+}
+
+const dataset = (label: string, key: 'income' | 'expenses', fill: unknown, order: number) => ({
+  label,
+  data: chartMonths.value.map(m => m.hasData ? m[key] : null),
+  backgroundColor: fill as any,
+  // The gradients are too small to read in the legend, so it has flat colours
+  legendFill: BAR_COLORS[key][1],
+  borderRadius: 4,
+  // The lower number is drawn on top
+  order,
 })
+
+const chartData = computed(() => ({
+  labels: chartMonths.value.map(m => m.label.split(' ')[0]),
+  datasets: [
+    dataset('Income', 'income', ({ chart }: any) => chartGradient(chart, 'down', BAR_COLORS.income), 2),
+    dataset('Expenses', 'expenses', expensesFill, 1),
+  ],
+}))
 
 // A second tap on the same month closes its tooltip
 const barTooltip = createTooltipToggle()
@@ -94,7 +115,7 @@ const chartOptions = {
   plugins: {
     legend: {
       display: true,
-      // The same fills as the bars, stripes included
+      // Flat colours to match the bars
       labels: {
         boxWidth: 12,
         padding: 16,
@@ -124,7 +145,8 @@ const chartOptions = {
       border: { display: false }
     },
     y: {
-      stacked: true,
+      stacked: false,
+      beginAtZero: true,
       ticks: {
         display: true,
         callback: (value: any) => {
