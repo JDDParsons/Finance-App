@@ -99,6 +99,13 @@ test('closing waits until Chart.js has finished with the click', () => {
   assert.equal(cleared, true)
 })
 
+test('the savings chart closes its tooltip on a second tap', async () => {
+  const page = await read('app/pages/savings/index.vue')
+
+  assert.match(page, /onClick: barTooltip\.onClick,\s+onHover: barTooltip\.onHover,/)
+  assert.match(page, /watch\(chartSpan, barTooltip\.reset\)/)
+})
+
 test('both home charts close their tooltips on a second tap', async () => {
   const homePage = await read('app/pages/home.vue')
   const trends = await read('app/components/home/CumulativeSpendingChart.vue')

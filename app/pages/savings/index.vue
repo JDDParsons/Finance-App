@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { useSavingsStore } from '~/stores/savings'
 import { useSavingsTrend } from '~/composables/useSavingsTrend'
-import { chartGradient } from '../../../utils/chartGradient'
+import { createTooltipToggle } from '../../../utils/chartTooltipToggle'
 import { buildCompletedMonths } from '../../../utils/savingsChart'
 import { buildWishlistFigures } from '../../../utils/wishlistFigures'
+import { stripePattern } from '../../../utils/stripePattern'
 
 useHead({ title: 'Savings | Budgify' })
 import { Bar } from 'vue-chartjs'
@@ -52,47 +53,54 @@ const spanOptions = [3, 6, 12].map(span => ({ value: span, label: `${span}M` }))
 // Oldest to newest (left to right), ending with the month before today's
 const chartMonths = computed(() => buildCompletedMonths(savingsStore.knownTotals, today.value, chartSpan.value))
 
-// Each bar is the month's expenses with what was saved on top. A month that spent more
-// than it earned has the shortfall below zero instead.
-const BAR_COLORS = {
-  expenses: ['#fbbf24', '#ea580c'] as [string, string],
-  saved: ['#4ade80', '#059669'] as [string, string],
-  short: ['#f87171', '#dc2626'] as [string, string],
-}
+// Each month is one bar stacking its income, expenses and savings. A month that spent
+// more than it earned has the shortfall in red below zero.
+const BAR_COLORS = { income: '#16a34a', expenses: '#ea580c', savings: '#eab308', shortfall: '#dc2626' }
+const colorMode = useColorMode()
 
-const chartData = computed(() => ({
-  labels: chartMonths.value.map(m => m.label.split(' ')[0]),
-  datasets: [
-    {
-      label: 'Total expenses',
-      data: chartMonths.value.map(m => m.hasData ? m.expenses : null),
-      backgroundColor: ({ chart }: any) => chartGradient(chart, 'down', BAR_COLORS.expenses),
-      borderRadius: 4,
-    },
-    {
-      label: 'Total savings',
-      data: chartMonths.value.map(m => m.hasData ? m.savings : null),
-      backgroundColor: ({ chart, dataIndex }: any) => chartGradient(chart, 'down',
-        (chartMonths.value[dataIndex]?.savings ?? 0) >= 0 ? BAR_COLORS.saved : BAR_COLORS.short),
-      borderRadius: 4,
-    },
-  ],
-}))
+const chartData = computed(() => {
+  // Income and expenses are striped, in white on the light page and dark on the dark one
+  const stripe = colorMode.value === 'dark' ? 'rgb(15 23 43 / 0.6)' : 'rgb(255 255 255 / 0.65)'
+  const dataset = (label: string, key: 'income' | 'expenses' | 'savings', fill: CanvasPattern | string) => ({
+    label,
+    data: chartMonths.value.map(m => m.hasData ? m[key] : null),
+    backgroundColor: chartMonths.value.map(m => key === 'savings' && m.savings < 0 ? BAR_COLORS.shortfall : fill),
+    // The legend shows the usual fill, even when the first month's bar is a shortfall
+    legendFill: fill,
+    borderRadius: 4,
+  })
+
+  return {
+    labels: chartMonths.value.map(m => m.label.split(' ')[0]),
+    datasets: [
+      dataset('Income', 'income', stripePattern(BAR_COLORS.income, stripe)),
+      dataset('Expenses', 'expenses', stripePattern(BAR_COLORS.expenses, stripe)),
+      dataset('Savings', 'savings', BAR_COLORS.savings),
+    ],
+  }
+})
+
+// A second tap on the same month closes its tooltip
+const barTooltip = createTooltipToggle()
+// Another range puts other months in the same places, so the first tap opens again
+watch(chartSpan, barTooltip.reset)
 
 const chartOptions = {
   responsive: true,
   maintainAspectRatio: false,
+  onClick: barTooltip.onClick,
+  onHover: barTooltip.onHover,
   interaction: { mode: 'index' as const, intersect: false },
   plugins: {
     legend: {
       display: true,
-      // The gradients are too small to read in the legend, so it has flat colours
+      // The same fills as the bars, stripes included
       labels: {
         boxWidth: 12,
         padding: 16,
         generateLabels: (chart: any) => chart.data.datasets.map((dataset: any, index: number) => ({
           text: dataset.label,
-          fillStyle: index === 0 ? BAR_COLORS.expenses[1] : BAR_COLORS.saved[1],
+          fillStyle: dataset.legendFill,
           fontColor: '#9ca3af',
           lineWidth: 0,
           hidden: !chart.isDatasetVisible(index),
