@@ -19,6 +19,11 @@ import {
 
 ChartJS.register(BarElement, LinearScale, CategoryScale, Tooltip, Legend)
 
+// Points at the top of the tapped month's bar, whichever of the two is taller
+;(Tooltip.positioners as any).aboveBar = (elements: any[]) => elements.length
+  ? { x: elements[0].element.x, y: Math.min(...elements.map(item => item.element.y)) }
+  : false
+
 const savingsStore = useSavingsStore()
 const appData = useAppData()
 
@@ -88,9 +93,19 @@ const barTooltip = createTooltipToggle()
 // Another range puts other months in the same places, so the first tap opens again
 watch(chartSpan, barTooltip.reset)
 
-const chartOptions = {
+// The tooltip is drawn like the app's cards: their background and a green outline
+const colorMode = useColorMode()
+const TOOLTIP_COLORS = {
+  light: { backgroundColor: '#ffffff', titleColor: '#64748b', bodyColor: '#0f172b' },
+  dark: { backgroundColor: '#0f172b', titleColor: '#90a1b9', bodyColor: '#ffffff' },
+}
+const TOOLTIP_FONT = "'Plus Jakarta Sans', sans-serif"
+
+const chartOptions = computed(() => ({
   responsive: true,
   maintainAspectRatio: false,
+  // Room for the tooltip above a bar that reaches the top
+  layout: { padding: { top: 20 } },
   onClick: barTooltip.onClick,
   onHover: barTooltip.onHover,
   interaction: { mode: 'index' as const, intersect: true },
@@ -113,6 +128,17 @@ const chartOptions = {
     },
     // One line for the month: what was saved
     tooltip: {
+      ...TOOLTIP_COLORS[colorMode.value === 'dark' ? 'dark' : 'light'],
+      position: 'aboveBar' as any,
+      yAlign: 'bottom' as const,
+      caretPadding: 6,
+      borderColor: '#22c55e',
+      borderWidth: 1.5,
+      cornerRadius: 12,
+      padding: { x: 12, y: 8 },
+      titleFont: { family: TOOLTIP_FONT, size: 11, weight: 700 },
+      titleMarginBottom: 2,
+      bodyFont: { family: TOOLTIP_FONT, size: 14, weight: 800 },
       displayColors: false,
       filter: (_item: unknown, index: number) => index === 0,
       callbacks: {
@@ -147,7 +173,7 @@ const chartOptions = {
       border: { display: false }
     }
   }
-}
+}))
 
 // "Your savings" card
 const savingsFigures = computed(() => buildWishlistFigures(savingsStore.knownTotals, today.value))
