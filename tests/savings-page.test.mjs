@@ -21,7 +21,7 @@ test('the chart months end with the month before today, across a year boundary',
 test('the savings page is not scoped to the selected month', () => {
   const page = read('app/pages/savings/index.vue')
 
-  assert.match(page, /<SavingsHeader \/>[\s\S]*title="Your savings"[\s\S]*title="Savings trend"/)
+  assert.match(page, /<SavingsHeader \/>[\s\S]*<SegmentedControl[\s\S]*title="Your savings"[\s\S]*Last \$\{chartSpan\} months[\s\S]*\$\{chartSpan\}-month average[\s\S]*title="Savings trend"/)
   assert.doesNotMatch(page, /MonthSelector|selectedMonth|useFinanceStore|Cumulative|Breakdown|USlideover/)
   assert.match(page, /stacked: true/)
 })

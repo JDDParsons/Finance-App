@@ -27,11 +27,6 @@ function formatCurrency(value: number) {
   return value < 0 ? `-${formatted}` : formatted
 }
 
-const MONTH_NAMES = [
-  'January', 'February', 'March', 'April', 'May', 'June',
-  'July', 'August', 'September', 'October', 'November', 'December'
-]
-
 // The page is about completed months, whichever month is open elsewhere. The app can
 // stay open into a new month, so "today" is read again on return.
 const today = ref(new Date())
@@ -144,23 +139,18 @@ const chartOptions = {
 
 // "Your savings" card
 const savingsFigures = computed(() => buildWishlistFigures(savingsStore.knownTotals, today.value))
-const currency = new Intl.NumberFormat('en-CA', { style: 'currency', currency: 'CAD' })
-const formatSavings = (value: number | null) => (value === null ? 'No data' : currency.format(value))
+const wholeDollars = new Intl.NumberFormat('en-CA', { style: 'currency', currency: 'CAD', maximumFractionDigits: 0 })
+const formatSavings = (value: number | null) => (value === null ? 'No data' : wholeDollars.format(value))
+// Savings over the months the tabs have chosen, and their average per month. Months
+// with no data are left out, so they do not pull the average down. Null with no data.
+const spanMonthsWithData = computed(() => chartMonths.value.filter(m => m.hasData))
+const spanSavings = computed(() => spanMonthsWithData.value.length
+  ? spanMonthsWithData.value.reduce((sum, m) => sum + m.savings, 0)
+  : null)
+const spanAverage = computed(() => spanSavings.value === null
+  ? null
+  : spanSavings.value / spanMonthsWithData.value.length)
 const tone = (value: number | null) => (value !== null && value < 0 ? 'text-red-600 dark:text-red-400' : 'text-highlighted')
-
-// Net savings note for the chart's range
-const chartSummaryNote = computed(() => {
-  const months = chartMonths.value.filter(m => m.hasData)
-  const oldest = months[0]
-  if (!oldest) return null
-  const total = months.reduce((s, m) => s + m.savings, 0)
-  const name = MONTH_NAMES[oldest.month - 1]
-  const since = oldest.year === today.value.getFullYear() ? name : `${name} ${oldest.year}`
-  const amount = '$' + Math.abs(total).toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 0 })
-  const positive = total >= 0
-
-  return { prefix: positive ? 'You saved ' : 'You overspent ', amount, suffix: ` from ${since}`, positive }
-})
 
 const { savingsTrend } = useSavingsTrend(chartMonths)
 
@@ -189,25 +179,21 @@ const compoundProjection = computed(() => {
 
     <div class="flex flex-col gap-3 pb-28 pt-4 lg:pb-6">
 
+      <!-- Chooses the months for the middle figure below, the chart and the projection -->
+      <SegmentedControl class="mx-auto w-full max-w-56" label="Months shown" :options="spanOptions" :selected="chartSpan" @select="chartSpan = $event" />
+
       <GlowCard title="Your savings">
         <dl class="mt-2 grid grid-cols-3 gap-2">
           <StatTile label="Last month" :tone="tone(savingsFigures.lastMonthSavings)">
             {{ formatSavings(savingsFigures.lastMonthSavings) }}
           </StatTile>
-          <StatTile label="Last 3 months" :tone="tone(savingsFigures.last3Savings)">
-            {{ formatSavings(savingsFigures.last3Savings) }}
+          <StatTile :label="`Last ${chartSpan} months`" :tone="tone(spanSavings)">
+            {{ formatSavings(spanSavings) }}
           </StatTile>
-          <StatTile label="Per month" :tone="tone(savingsFigures.averageSavings)">
-            {{ formatSavings(savingsFigures.averageSavings) }}
+          <StatTile :label="`${chartSpan}-month average`" :tone="tone(spanAverage)">
+            {{ formatSavings(spanAverage) }}
           </StatTile>
         </dl>
-        <p class="mt-3 text-xs text-muted">
-          <template v-if="savingsFigures.last3Months">
-            Completed months only: {{ savingsFigures.last3Label }}.
-          </template>
-          <template v-else>No completed months with data yet.</template>
-          Savings are income minus expenses.
-        </p>
       </GlowCard>
 
       <GlowCard title="Savings trend">
@@ -222,13 +208,6 @@ const compoundProjection = computed(() => {
           <USkeleton v-if="savingsStore.loading" class="w-full h-full rounded-xl" />
           <Bar v-else :data="chartData" :options="chartOptions" />
         </div>
-
-        <SegmentedControl class="mx-auto mt-3 max-w-56" label="Months shown" :options="spanOptions" :selected="chartSpan" @select="chartSpan = $event" />
-
-        <p v-if="chartSummaryNote" class="mt-3 text-center text-sm text-muted">
-          {{ chartSummaryNote.prefix }}<span :class="chartSummaryNote.positive ? 'text-green-600 dark:text-green-400' : 'text-amber-500 dark:text-amber-400'" class="font-bold">{{ chartSummaryNote.amount }}</span>{{ chartSummaryNote.suffix }}.
-        </p>
-
       </GlowCard>
 
       <!-- 10-year compound interest projection -->
