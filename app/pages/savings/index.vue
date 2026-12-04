@@ -59,33 +59,14 @@ const chartMonths = computed(() => buildCompletedMonths(savingsStore.knownTotals
 const BAR_COLORS = {
   income: ['#86efac', '#22c55e'],
   expenses: ['#fbbf24', '#ea580c'],
-  shortfall: ['#f87171', '#dc2626'],
 }
+const barFill = (key: 'income' | 'expenses') =>
+  ({ chart }: any) => chartGradient(chart, 'down', BAR_COLORS[key])
 
-// Expenses over the income would hide it, so the part above the income is red instead,
-// and where the red starts is how much came in.
-function expensesFill({ chart, dataIndex }: any) {
-  const plain = chartGradient(chart, 'down', BAR_COLORS.expenses)
-  const month = chartMonths.value[dataIndex]
-  const scale = chart.scales?.y
-  if (!month || month.savings >= 0 || !scale) return plain
-
-  const top = scale.getPixelForValue(month.expenses)
-  const base = scale.getPixelForValue(0)
-  if (!(base > top)) return plain
-  const split = Math.min(Math.max((scale.getPixelForValue(month.income) - top) / (base - top), 0), 1)
-  const fill = chart.ctx.createLinearGradient(0, top, 0, base)
-  fill.addColorStop(0, BAR_COLORS.shortfall[0]!)
-  fill.addColorStop(split, BAR_COLORS.shortfall[1]!)
-  fill.addColorStop(split, BAR_COLORS.expenses[0]!)
-  fill.addColorStop(1, BAR_COLORS.expenses[1]!)
-  return fill
-}
-
-const dataset = (label: string, key: 'income' | 'expenses', fill: unknown, order: number) => ({
+const dataset = (label: string, key: 'income' | 'expenses', order: number) => ({
   label,
   data: chartMonths.value.map(m => m.hasData ? m[key] : null),
-  backgroundColor: fill as any,
+  backgroundColor: barFill(key),
   // The gradients are too small to read in the legend, so it has flat colours
   legendFill: BAR_COLORS[key][1],
   borderRadius: 4,
@@ -96,12 +77,13 @@ const dataset = (label: string, key: 'income' | 'expenses', fill: unknown, order
 const chartData = computed(() => ({
   labels: chartMonths.value.map(m => m.label.split(' ')[0]),
   datasets: [
-    dataset('Income', 'income', ({ chart }: any) => chartGradient(chart, 'down', BAR_COLORS.income), 2),
-    dataset('Expenses', 'expenses', expensesFill, 1),
+    dataset('Income', 'income', 2),
+    dataset('Expenses', 'expenses', 1),
   ],
 }))
 
-// A second tap on the same month closes its tooltip
+// A tap on a bar opens that month's tooltip. A second tap on it, or a tap anywhere
+// else on the chart, closes it.
 const barTooltip = createTooltipToggle()
 // Another range puts other months in the same places, so the first tap opens again
 watch(chartSpan, barTooltip.reset)
@@ -111,7 +93,7 @@ const chartOptions = {
   maintainAspectRatio: false,
   onClick: barTooltip.onClick,
   onHover: barTooltip.onHover,
-  interaction: { mode: 'index' as const, intersect: false },
+  interaction: { mode: 'index' as const, intersect: true },
   plugins: {
     legend: {
       display: true,
@@ -129,12 +111,12 @@ const chartOptions = {
         })),
       },
     },
+    // One line for the month: what was saved
     tooltip: {
+      displayColors: false,
+      filter: (_item: unknown, index: number) => index === 0,
       callbacks: {
-        label: (ctx: any) =>
-          ctx.raw !== null
-            ? `${ctx.dataset.label}: ${formatCurrency(ctx.raw)}`
-            : 'No data'
+        label: (ctx: any) => `Savings: ${formatCurrency(chartMonths.value[ctx.dataIndex]!.savings)}`
       }
     }
   },
@@ -236,7 +218,7 @@ const compoundProjection = computed(() => {
 
         <div class="mt-3 h-64 lg:h-96">
           <USkeleton v-if="savingsStore.loading" class="w-full h-full rounded-xl" />
-          <Bar v-else :data="chartData" :options="chartOptions" />
+          <Bar v-else :data="chartData" :options="chartOptions" :plugins="[barTooltip.closeOutside]" />
         </div>
       </GlowCard>
 

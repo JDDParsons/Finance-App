@@ -8,6 +8,8 @@ interface ChartElement {
  * open. This makes a second tap on the same place close it. Give `onClick` to
  * the chart's options, and call `reset` when the chart starts showing other data.
  * A chart whose tooltip only opens on some places also needs `onHover`.
+ * Add `closeOutside` to the chart's plugins when a tap that misses every element
+ * must close the tooltip, including a tap on the legend or an axis.
  */
 export function createTooltipToggle(defer: (task: () => void) => void = task => { setTimeout(task, 0) }) {
   let openKey: string | null = null
@@ -45,5 +47,21 @@ export function createTooltipToggle(defer: (task: () => void) => void = task => 
     if (!elements.length) openKey = null
   }
 
-  return { onClick, onHover, reset: () => { openKey = null } }
+  // Chart.js neither calls `onClick` nor closes the tooltip for a tap outside
+  // the drawing area, so this is a plugin, which sees every tap.
+  const closeOutside = {
+    id: 'closeTooltipOutside',
+    afterEvent(chart: any, args: { event: { type: string, x?: number | null, y?: number | null }, changed?: boolean }) {
+      const { event } = args
+      if (event.type !== 'click') return
+      if (chart.getElementsAtEventForMode(event, 'nearest', { intersect: true }, false).length) return
+
+      openKey = null
+      chart.tooltip?.setActiveElements([], { x: event.x ?? 0, y: event.y ?? 0 })
+      chart.setActiveElements([])
+      args.changed = true
+    },
+  }
+
+  return { onClick, onHover, closeOutside, reset: () => { openKey = null } }
 }
