@@ -118,6 +118,15 @@ test('the way back is a white button between previous and next, with no warning'
   }
 })
 
+test('the month buttons appear on a tap and fade out when left unused', async () => {
+  const picker = await read('app/components/MonthSelector.vue')
+
+  assert.match(picker, /buttonsShown = ref\(false\)/)
+  assert.match(picker, /clearTimeout\(hideTimer\)\s+hideTimer = setTimeout\(\(\) => \{ buttonsShown\.value = false \}, BUTTONS_SHOWN_MS\)/)
+  assert.match(picker, /@click="showButtons"/)
+  assert.match(picker, /buttonsShown \? 'visible opacity-100 duration-200' : 'invisible opacity-0 duration-700'/)
+})
+
 test('the previous and next buttons are fairly opaque, but not solid', async () => {
   const picker = await read('app/components/MonthSelector.vue')
 
