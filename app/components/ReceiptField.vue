@@ -200,15 +200,17 @@ function remove() {
 
     <USlideover v-model:open="choosing" side="bottom" title="Add receipt" description="Choose where the photo comes from." :ui="{ content: 'rounded-t-3xl sm:mx-auto sm:max-w-lg' }">
       <template #body>
-        <div class="flex flex-col gap-2 pb-safe">
-          <UButton block size="xl" variant="soft" icon="heroicons:camera" @click="browse(cameraInput)">Take photo</UButton>
-          <UButton block size="xl" variant="soft" icon="heroicons:photo" @click="browse(libraryInput)">Choose from library</UButton>
-          <UButton block size="xl" variant="soft" icon="heroicons:clipboard" @click="paste">Paste</UButton>
+        <!-- In a row, so that the iPhone's own Paste bubble, which appears above the tap, covers no other button -->
+        <div class="grid grid-cols-3 gap-2 pb-safe">
+          <UButton block size="xl" variant="soft" icon="heroicons:camera" class="flex-col py-4" :ui="{ leadingIcon: 'size-7' }" aria-label="Take photo" @click="browse(cameraInput)">Camera</UButton>
+          <UButton block size="xl" variant="soft" icon="heroicons:photo" class="flex-col py-4" :ui="{ leadingIcon: 'size-7' }" aria-label="Choose from library" @click="browse(libraryInput)">Library</UButton>
+          <UButton block size="xl" variant="soft" icon="heroicons:clipboard" class="flex-col py-4" :ui="{ leadingIcon: 'size-7' }" @click="paste">Paste</UButton>
         </div>
       </template>
     </USlideover>
 
-    <UModal v-model:open="viewing" fullscreen title="Receipt" description="The photo attached to this expense.">
+    <!-- The padding keeps the header and footer clear of the iPhone's status bar and home indicator -->
+    <UModal v-model:open="viewing" fullscreen title="Receipt" description="The photo attached to this expense." :ui="{ content: 'pt-safe pb-safe' }">
       <template #body>
         <img v-if="shownUrl" :src="shownUrl" alt="Receipt" class="mx-auto max-h-full max-w-full object-contain" />
         <p v-else class="text-center text-muted">{{ online ? 'Loading the photo…' : 'Connect to see the photo.' }}</p>
@@ -217,6 +219,7 @@ function remove() {
         <div class="flex w-full flex-col gap-2">
           <p v-if="blocked" class="text-center text-xs text-muted">{{ blocked }}</p>
           <div class="flex justify-center gap-2">
+            <UButton variant="soft" color="neutral" @click="viewing = false">Close</UButton>
             <UButton variant="soft" :disabled="!!blocked" @click="replace">Replace</UButton>
             <UButton variant="soft" color="error" :disabled="!!blocked" @click="remove">Remove</UButton>
           </div>
