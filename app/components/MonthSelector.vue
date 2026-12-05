@@ -33,6 +33,21 @@ const previous = computed(() => adjacentMonth(store.availableMonths, shown.value
 const next = computed(() => adjacentMonth(store.availableMonths, shown.value, 1, now.value))
 const current = computed(() => currentMonthTarget(shown.value, now.value))
 
+// The month buttons are hidden until the panel is tapped, and fade out again once
+// they have not been used for a while. Their row keeps its space meanwhile, so the
+// panel does not change size.
+const BUTTONS_SHOWN_MS = 4000
+const buttonsShown = ref(false)
+let hideTimer: ReturnType<typeof setTimeout> | undefined
+
+function showButtons() {
+  buttonsShown.value = true
+  clearTimeout(hideTimer)
+  hideTimer = setTimeout(() => { buttonsShown.value = false }, BUTTONS_SHOWN_MS)
+}
+
+onUnmounted(() => clearTimeout(hideTimer))
+
 // The panel's colour and plant follow the month shown
 const theme = computed(() => monthTheme(shown.value.month))
 const art = computed(() => plantArt(theme.value.plant))
@@ -96,6 +111,8 @@ async function select(target: Month | null) {
     class="relative isolate w-full rounded-3xl p-3.5 text-white"
     :style="{ boxShadow: `0 10px 22px -8px ${theme.to}b3, 0 4px 10px -4px ${theme.from}80` }"
     :data-month-theme="theme.plant"
+    @click="showButtons"
+    @focusin="showButtons"
   >
     <!-- Each month fades in its own colour, with its plant large and blurred behind
          everything, centred between the third and fourth quarters of the panel. The blur is an SVG filter, as iOS can cut a CSS one off in a
@@ -149,12 +166,19 @@ async function select(target: Month | null) {
           :class="{ 'motion-safe:animate-pulse': pending }"
           aria-live="polite"
         >
-          {{ monthPickerLabel(shown, now) }}
+          <!-- A button, so that the keyboard can bring up the month buttons too -->
+          <button type="button" class="cursor-pointer" :aria-expanded="buttonsShown">
+            {{ monthPickerLabel(shown, now) }}
+          </button>
         </h2>
       </div>
     </div>
 
-    <div class="relative mt-2 flex items-center justify-between gap-1">
+    <!-- Invisible rather than only transparent, so that a hidden button cannot be tapped -->
+    <div
+      class="relative mt-2 flex items-center justify-between gap-1 transition-[opacity,visibility]"
+      :class="buttonsShown ? 'visible opacity-100 duration-200' : 'invisible opacity-0 duration-700'"
+    >
       <UButton
         color="neutral"
         variant="ghost"
