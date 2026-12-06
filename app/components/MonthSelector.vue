@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useFinanceStore } from '~/stores/finance'
-import { adjacentMonth, monthPickerLabel, currentMonthTarget, type Month } from '../../utils/monthNavigation'
+import { latestMonth, monthLetter, monthPickerLabel, monthStrip, olderStripEnd, stripEndFor, type Month } from '../../utils/monthNavigation'
 import { monthSlideDirection, slideInMonth } from '../../utils/monthSlide'
 import { plantArt } from '../../utils/monthArt'
 import { monthTheme } from '../../utils/monthTheme'
@@ -29,24 +29,32 @@ onUnmounted(() => {
   document.removeEventListener('visibilitychange', refresh)
 })
 
-const previous = computed(() => adjacentMonth(store.availableMonths, shown.value, -1, now.value))
-const next = computed(() => adjacentMonth(store.availableMonths, shown.value, 1, now.value))
-const current = computed(() => currentMonthTarget(shown.value, now.value))
+// The strip shows 6 months, the newest ones until it is scrolled back. Scrolling
+// back is remembered as where the strip ends, and null means the newest months.
+const scrolledEnd = shallowRef<Month | null>(null)
+const latest = computed(() => latestMonth(store.availableMonths, now.value))
+const stripEnd = computed(() => scrolledEnd.value ?? latest.value)
+const strip = computed(() => monthStrip(store.availableMonths, stripEnd.value, now.value))
+const older = computed(() => olderStripEnd(store.availableMonths, stripEnd.value, now.value))
+const currentMonth = computed(() => ({ year: now.value.getFullYear(), month: now.value.getMonth() + 1 }))
+// The way back to the current month is a button of its own while the strip does not show it
+const currentInStrip = computed(() => strip.value.some(m => m.year === currentMonth.value.year && m.month === currentMonth.value.month))
+const isShown = (month: Month) => month.year === shown.value.year && month.month === shown.value.month
 
-// The month buttons are hidden until the panel is tapped, and fade out again once
-// they have not been used for a while. Their row keeps its space meanwhile, so the
-// panel does not change size.
-const BUTTONS_SHOWN_MS = 4000
-const buttonsShown = ref(false)
-let hideTimer: ReturnType<typeof setTimeout> | undefined
-
-function showButtons() {
-  buttonsShown.value = true
-  clearTimeout(hideTimer)
-  hideTimer = setTimeout(() => { buttonsShown.value = false }, BUTTONS_SHOWN_MS)
+function scrollBack() {
+  if (older.value) scrolledEnd.value = older.value
 }
 
-onUnmounted(() => clearTimeout(hideTimer))
+function goToCurrent() {
+  scrolledEnd.value = null
+  void select(currentMonth.value)
+}
+
+// A month chosen elsewhere, or when the app opens on a saved month, is brought into the strip
+watch(() => [shown.value.year, shown.value.month], () => {
+  const end = stripEndFor(shown.value, stripEnd.value, store.availableMonths, now.value)
+  scrolledEnd.value = end.year === latest.value.year && end.month === latest.value.month ? null : end
+}, { immediate: true })
 
 // The panel's colour and plant follow the month shown
 const theme = computed(() => monthTheme(shown.value.month))
@@ -111,8 +119,6 @@ async function select(target: Month | null) {
     class="relative isolate w-full rounded-3xl p-3.5 text-white"
     :style="{ boxShadow: `0 10px 22px -8px ${theme.to}b3, 0 4px 10px -4px ${theme.from}80` }"
     :data-month-theme="theme.plant"
-    @click="showButtons"
-    @focusin="showButtons"
   >
     <!-- Each month fades in its own colour, with its plant large and blurred behind
          everything, centred between the third and fourth quarters of the panel. The blur is an SVG filter, as iOS can cut a CSS one off in a
@@ -166,52 +172,51 @@ async function select(target: Month | null) {
           :class="{ 'motion-safe:animate-pulse': pending }"
           aria-live="polite"
         >
-          <!-- A button, so that the keyboard can bring up the month buttons too -->
-          <button type="button" class="cursor-pointer" :aria-expanded="buttonsShown">
-            {{ monthPickerLabel(shown, now) }}
-          </button>
+          {{ monthPickerLabel(shown, now) }}
         </h2>
       </div>
     </div>
 
-    <!-- Invisible rather than only transparent, so that a hidden button cannot be tapped -->
-    <div
-      class="relative mt-2 flex items-center justify-between gap-1 transition-[opacity,visibility]"
-      :class="buttonsShown ? 'visible opacity-100 duration-200' : 'invisible opacity-0 duration-700'"
-    >
+    <!-- The last 6 months, each a button with its first letter. The arrow scrolls
+         back a page; the white button then takes the way back to the current month. -->
+    <div class="relative mt-2 flex items-center gap-1" role="group" aria-label="Month">
       <UButton
         color="neutral"
         variant="ghost"
         size="sm"
-        :class="[pillClass, 'gap-0.5 whitespace-nowrap rounded-full pl-1.5 pr-2.5 max-[400px]:pl-0.5 max-[400px]:pr-1.5 max-[400px]:text-[11px]']"
-        :disabled="!previous"
-        @click="select(previous)"
+        :class="[pillClass, 'size-8 shrink-0 justify-center rounded-full p-0']"
+        :disabled="!older"
+        aria-label="Earlier months"
+        @click="scrollBack"
       >
         <UIcon name="heroicons:chevron-left" class="size-4 shrink-0" aria-hidden="true" />
-        Previous<span class="max-[400px]:sr-only"> month</span>
       </UButton>
-      <!-- The way back stands out in white, and is not shown on the current month -->
+      <button
+        v-for="month in strip"
+        :key="`${month.year}-${month.month}`"
+        type="button"
+        class="h-8 min-w-0 flex-1 cursor-pointer rounded-full text-sm font-bold transition-colors disabled:cursor-default"
+        :class="isShown(month) ? 'bg-white' : month.enabled ? 'bg-white/35 text-white hover:bg-white/45' : 'bg-white/15 text-white/50'"
+        :style="isShown(month) ? { color: theme.to } : undefined"
+        :disabled="!month.enabled"
+        :aria-label="monthPickerLabel(month, now)"
+        :aria-pressed="isShown(month)"
+        @click="select(month)"
+      >
+        {{ month.letter }}
+      </button>
+      <!-- Not shown while the strip has the current month in it -->
       <UButton
-        v-if="current"
+        v-if="!currentInStrip"
         color="neutral"
         variant="ghost"
         size="sm"
-        class="whitespace-nowrap rounded-full bg-white px-2.5 font-bold hover:bg-white/90 disabled:opacity-40 max-[400px]:px-1.5 max-[400px]:text-[11px]"
+        class="h-8 shrink-0 gap-0.5 whitespace-nowrap rounded-full bg-white pl-2.5 pr-1.5 font-bold hover:bg-white/90"
         :style="{ color: theme.to }"
-        @click="select(current)"
+        aria-label="Go to current month"
+        @click="goToCurrent"
       >
-        Go to current month
-      </UButton>
-      <!-- Not shown after the last month that can be opened. Alone, it sits at the right. -->
-      <UButton
-        v-if="next"
-        color="neutral"
-        variant="ghost"
-        size="sm"
-        :class="[pillClass, 'gap-0.5 whitespace-nowrap rounded-full pl-2.5 pr-1.5 first:ml-auto max-[400px]:pl-1.5 max-[400px]:pr-0.5 max-[400px]:text-[11px]']"
-        @click="select(next)"
-      >
-        Next<span class="max-[400px]:sr-only"> month</span>
+        {{ monthLetter(currentMonth) }}
         <UIcon name="heroicons:chevron-right" class="size-4 shrink-0" aria-hidden="true" />
       </UButton>
     </div>

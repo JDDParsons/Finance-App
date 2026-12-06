@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import test from 'node:test'
 
-import { adjacentMonth, monthPickerLabel, currentMonthTarget } from '../utils/monthNavigation.ts'
+import { latestMonth, monthLetter, monthPickerLabel, monthStrip, oldestMonth, olderStripEnd, stripEndFor } from '../utils/monthNavigation.ts'
 
 const now = new Date(2026, 10, 28)
 const read = path => readFile(new URL(`../${path}`, import.meta.url), 'utf8')
@@ -13,27 +13,41 @@ const available = [
   { year: 2027, month: 1 },
   { year: 2026, month: 10 },
 ]
-const step = (year, month, direction, months = available) =>
-  adjacentMonth(months, { year, month }, direction, now)
 
-test('steps to the nearest month with data, across years and gaps', () => {
-  assert.deepEqual(step(2026, 10, -1), { year: 2026, month: 9 })
-  assert.deepEqual(step(2026, 9, -1), { year: 2025, month: 12 })
-  assert.deepEqual(step(2025, 12, 1), { year: 2026, month: 9 })
+test('the strip ends with the newest month that can be opened and starts with the oldest', () => {
+  assert.deepEqual(latestMonth(available, now), { year: 2027, month: 1 })
+  assert.deepEqual(latestMonth([], now), { year: 2026, month: 11 })
+  assert.deepEqual(oldestMonth(available, now), { year: 2025, month: 12 })
+  assert.deepEqual(oldestMonth([], now), { year: 2026, month: 11 })
 })
 
-test('the current month can be opened even without data', () => {
-  assert.deepEqual(step(2026, 10, 1), { year: 2026, month: 11 })
-  assert.deepEqual(step(2027, 1, -1), { year: 2026, month: 11 })
-  assert.deepEqual(step(2026, 11, 1), { year: 2027, month: 1 })
-  assert.deepEqual(step(2026, 8, 1, []), { year: 2026, month: 11 })
+test('the strip is 6 months across a year boundary, each with its first letter, and only months with data or the current one open', () => {
+  const strip = monthStrip(available, { year: 2026, month: 11 }, now)
+
+  assert.deepEqual(strip.map(m => `${m.year}-${m.month}`), ['2026-6', '2026-7', '2026-8', '2026-9', '2026-10', '2026-11'])
+  assert.deepEqual(strip.map(m => m.letter), ['J', 'J', 'A', 'S', 'O', 'N'])
+  assert.deepEqual(strip.map(m => m.enabled), [false, false, false, true, true, true])
+  assert.deepEqual(monthStrip(available, { year: 2026, month: 2 }, now).map(m => m.letter).join(''), 'SONDJF')
+  assert.equal(monthLetter({ year: 2026, month: 12 }), 'D')
 })
 
-test('there is nowhere to go past either end', () => {
-  assert.equal(step(2025, 12, -1), null)
-  assert.equal(step(2027, 1, 1), null)
-  assert.equal(step(2026, 11, -1, []), null)
-  assert.equal(step(2026, 11, 1, []), null)
+test('scrolling back moves a page, stops at the oldest month, and then there is nothing older', () => {
+  const old = [{ year: 2025, month: 1 }]
+
+  assert.deepEqual(olderStripEnd(old, { year: 2026, month: 11 }, now), { year: 2026, month: 5 })
+  assert.deepEqual(olderStripEnd(old, { year: 2026, month: 5 }, now), { year: 2025, month: 11 })
+  assert.deepEqual(olderStripEnd(old, { year: 2025, month: 11 }, now), { year: 2025, month: 6 })
+  assert.equal(olderStripEnd(old, { year: 2025, month: 6 }, now), null)
+  assert.equal(olderStripEnd([], { year: 2026, month: 11 }, now), null)
+  assert.equal(olderStripEnd(available, { year: 2026, month: 5 }, now), null)
+})
+
+test('a selected month outside the strip brings it along', () => {
+  const end = { year: 2026, month: 11 }
+
+  assert.deepEqual(stripEndFor({ year: 2026, month: 8 }, end, available, now), end)
+  assert.deepEqual(stripEndFor({ year: 2025, month: 12 }, end, available, now), { year: 2026, month: 5 })
+  assert.deepEqual(stripEndFor({ year: 2026, month: 11 }, { year: 2026, month: 5 }, available, now), { year: 2027, month: 1 })
 })
 
 test('names the month, adding the year only for other years', () => {
@@ -41,12 +55,12 @@ test('names the month, adding the year only for other years', () => {
   assert.equal(monthPickerLabel({ year: 2025, month: 12 }, now), 'December 2025')
 })
 
-test('the month picker is a heading over labelled previous and next buttons', async () => {
+test('the month picker is a heading over a strip of month buttons, with an arrow to scroll back', async () => {
   const picker = await read('app/components/MonthSelector.vue')
 
   assert.match(picker, /<h2[\s\S]*text-3xl[\s\S]*monthPickerLabel\(shown, now\)[\s\S]*<\/h2>/)
-  assert.match(picker, /<\/h2>[\s\S]*Previous<span[^>]*> month<\/span>\s+<\/UButton>[\s\S]*Go to current month\s+<\/UButton>[\s\S]*Next<span[^>]*> month<\/span>\s+<UIcon/)
-  assert.doesNotMatch(picker, /UPopover|MONTHS_ABBR/)
+  assert.match(picker, /<\/h2>[\s\S]*aria-label="Earlier months"[\s\S]*v-for="month in strip"[\s\S]*\{\{ month\.letter \}\}[\s\S]*v-if="!currentInStrip"[\s\S]*Go to current month/)
+  assert.doesNotMatch(picker, /UPopover|MONTHS_ABBR|Previous|Next/)
 })
 
 test('the avatar is in the navigation, not at the top of the page', async () => {
@@ -95,40 +109,21 @@ test('a slow month load cannot overwrite a later month change', async () => {
   assert.match(appData, /if \(monthRequest !== latestMonthRequest\) return\s+applyPayload/)
 })
 
-test('there is a way back from any month but the current one', () => {
-  const current = { year: 2026, month: 11 }
-
-  assert.equal(currentMonthTarget(current, now), null)
-  assert.deepEqual(currentMonthTarget({ year: 2026, month: 10 }, now), current)
-  assert.deepEqual(currentMonthTarget({ year: 2027, month: 1 }, now), current)
-  // The same month of another year is not the current month.
-  assert.deepEqual(currentMonthTarget({ year: 2025, month: 11 }, now), current)
-})
-
-test('the way back is a white button between previous and next, with no warning', async () => {
+test('the way back to the current month is a white button that appears only when the strip does not show it', async () => {
   const picker = await read('app/components/MonthSelector.vue')
 
-  assert.match(picker, /v-if="current"[\s\S]*?bg-white[\s\S]*?@click="select\(current\)"\s*>\s*Go to current month/)
-  // Both are left out, not greyed, when there is nowhere to go
-  assert.match(picker, /v-if="next"[\s\S]*?first:ml-auto[\s\S]*?@click="select\(next\)"/)
-  assert.doesNotMatch(picker, /:disabled="!(current|next)"/)
+  assert.match(picker, /v-if="!currentInStrip"[\s\S]*?bg-white[\s\S]*?@click="goToCurrent"/)
+  assert.match(picker, /function goToCurrent\(\) \{\s+scrolledEnd\.value = null\s+void select\(currentMonth\.value\)/)
   assert.doesNotMatch(picker, /yellow|exclamation-triangle/)
   for (const page of ['home', 'budgets/index', 'budgets/[id]', 'budgets/create', 'cashflow/index', 'breakdown/index']) {
     assert.doesNotMatch(await read(`app/pages/${page}.vue`), /OtherMonthBanner/, page)
   }
 })
 
-test('the month buttons appear on a tap and fade out when left unused', async () => {
-  const picker = await read('app/components/MonthSelector.vue')
-
-  assert.match(picker, /buttonsShown = ref\(false\)/)
-  assert.match(picker, /clearTimeout\(hideTimer\)\s+hideTimer = setTimeout\(\(\) => \{ buttonsShown\.value = false \}, BUTTONS_SHOWN_MS\)/)
-  assert.match(picker, /@click="showButtons"/)
-  assert.match(picker, /buttonsShown \? 'visible opacity-100 duration-200' : 'invisible opacity-0 duration-700'/)
-})
-
-test('the previous and next buttons are fairly opaque, but not solid', async () => {
+test('the chosen month is white, the others fairly opaque, and months without data are dimmed and cannot be tapped', async () => {
   const picker = await read('app/components/MonthSelector.vue')
 
   assert.match(picker, /const pillClass = 'bg-white\/35 text-white hover:bg-white\/45 disabled:opacity-40'/)
+  assert.match(picker, /isShown\(month\) \? 'bg-white' : month\.enabled \? 'bg-white\/35 text-white hover:bg-white\/45' : 'bg-white\/15 text-white\/50'/)
+  assert.match(picker, /:disabled="!month\.enabled"/)
 })
