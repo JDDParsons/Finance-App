@@ -51,7 +51,7 @@ function goToCurrent() {
 }
 
 // A month chosen elsewhere, or when the app opens on a saved month, is brought into the strip
-watch(() => [shown.value.year, shown.value.month], () => {
+watch(() => shown.value.year * 12 + shown.value.month, () => {
   const end = stripEndFor(shown.value, stripEnd.value, store.availableMonths, now.value)
   scrolledEnd.value = end.year === latest.value.year && end.month === latest.value.month ? null : end
 }, { immediate: true })
