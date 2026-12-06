@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useFinanceStore } from '~/stores/finance'
-import { latestMonth, monthLetter, monthPickerLabel, monthStrip, olderStripEnd, stripEndFor, type Month } from '../../utils/monthNavigation'
+import { latestMonth, monthAbbreviation, monthPickerLabel, monthStrip, olderStripEnd, stripEndFor, type Month } from '../../utils/monthNavigation'
 import { monthSlideDirection, slideInMonth } from '../../utils/monthSlide'
 import { plantArt } from '../../utils/monthArt'
 import { monthTheme } from '../../utils/monthTheme'
@@ -177,9 +177,10 @@ async function select(target: Month | null) {
       </div>
     </div>
 
-    <!-- The last 6 months, each a button with its first letter. The arrow scrolls
-         back a page; the white button then takes the way back to the current month. -->
-    <div class="relative mt-2 flex items-center gap-1" role="group" aria-label="Month">
+    <!-- The last 3 months, each a button with its first three letters. The arrow scrolls
+         back a page; the white button then takes the way back to the current month.
+         The row is only as wide as its buttons, which leaves the plant on the right clear. -->
+    <div class="relative mt-2 flex items-center w-fit max-w-[58%] gap-1" role="group" aria-label="Month">
       <UButton
         color="neutral"
         variant="ghost"
@@ -195,7 +196,7 @@ async function select(target: Month | null) {
         v-for="month in strip"
         :key="`${month.year}-${month.month}`"
         type="button"
-        class="h-8 min-w-0 flex-1 cursor-pointer rounded-full text-sm font-bold transition-colors disabled:cursor-default"
+        class="h-8 shrink-0 cursor-pointer rounded-full px-2.5 text-xs font-bold transition-colors disabled:cursor-default"
         :class="isShown(month) ? 'bg-white' : month.enabled ? 'bg-white/35 text-white hover:bg-white/45' : 'bg-white/15 text-white/50'"
         :style="isShown(month) ? { color: theme.to } : undefined"
         :disabled="!month.enabled"
@@ -203,7 +204,7 @@ async function select(target: Month | null) {
         :aria-pressed="isShown(month)"
         @click="select(month)"
       >
-        {{ month.letter }}
+        {{ month.abbreviation }}
       </button>
       <!-- Not shown while the strip has the current month in it -->
       <UButton
@@ -216,7 +217,7 @@ async function select(target: Month | null) {
         aria-label="Go to current month"
         @click="goToCurrent"
       >
-        {{ monthLetter(currentMonth) }}
+        {{ monthAbbreviation(currentMonth) }}
         <UIcon name="heroicons:chevron-right" class="size-4 shrink-0" aria-hidden="true" />
       </UButton>
     </div>

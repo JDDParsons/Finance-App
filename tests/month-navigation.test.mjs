@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import test from 'node:test'
 
-import { latestMonth, monthLetter, monthPickerLabel, monthStrip, oldestMonth, olderStripEnd, stripEndFor } from '../utils/monthNavigation.ts'
+import { latestMonth, monthAbbreviation, monthPickerLabel, monthStrip, oldestMonth, olderStripEnd, stripEndFor } from '../utils/monthNavigation.ts'
 
 const now = new Date(2026, 10, 28)
 const read = path => readFile(new URL(`../${path}`, import.meta.url), 'utf8')
@@ -21,32 +21,34 @@ test('the strip ends with the newest month that can be opened and starts with th
   assert.deepEqual(oldestMonth([], now), { year: 2026, month: 11 })
 })
 
-test('the strip is 6 months across a year boundary, each with its first letter, and only months with data or the current one open', () => {
+test('the strip is 3 months across a year boundary, each with its first three letters, and only months with data or the current one open', () => {
   const strip = monthStrip(available, { year: 2026, month: 11 }, now)
 
-  assert.deepEqual(strip.map(m => `${m.year}-${m.month}`), ['2026-6', '2026-7', '2026-8', '2026-9', '2026-10', '2026-11'])
-  assert.deepEqual(strip.map(m => m.letter), ['J', 'J', 'A', 'S', 'O', 'N'])
-  assert.deepEqual(strip.map(m => m.enabled), [false, false, false, true, true, true])
-  assert.deepEqual(monthStrip(available, { year: 2026, month: 2 }, now).map(m => m.letter).join(''), 'SONDJF')
-  assert.equal(monthLetter({ year: 2026, month: 12 }), 'D')
+  assert.deepEqual(strip.map(m => `${m.year}-${m.month}`), ['2026-9', '2026-10', '2026-11'])
+  assert.deepEqual(strip.map(m => m.abbreviation), ['Sep', 'Oct', 'Nov'])
+  assert.deepEqual(strip.map(m => m.enabled), [true, true, true])
+  assert.deepEqual(monthStrip(available, { year: 2026, month: 12 }, now).map(m => m.enabled), [true, true, false])
+  assert.deepEqual(monthStrip(available, { year: 2026, month: 8 }, now).map(m => m.enabled), [false, false, false])
+  assert.deepEqual(monthStrip(available, { year: 2026, month: 2 }, now).map(m => m.abbreviation), ['Dec', 'Jan', 'Feb'])
 })
 
 test('scrolling back moves a page, stops at the oldest month, and then there is nothing older', () => {
   const old = [{ year: 2025, month: 1 }]
 
-  assert.deepEqual(olderStripEnd(old, { year: 2026, month: 11 }, now), { year: 2026, month: 5 })
-  assert.deepEqual(olderStripEnd(old, { year: 2026, month: 5 }, now), { year: 2025, month: 11 })
-  assert.deepEqual(olderStripEnd(old, { year: 2025, month: 11 }, now), { year: 2025, month: 6 })
-  assert.equal(olderStripEnd(old, { year: 2025, month: 6 }, now), null)
+  assert.deepEqual(olderStripEnd(old, { year: 2026, month: 11 }, now), { year: 2026, month: 8 })
+  assert.deepEqual(olderStripEnd(old, { year: 2026, month: 8 }, now), { year: 2026, month: 5 })
+  assert.deepEqual(olderStripEnd(old, { year: 2025, month: 4 }, now), { year: 2025, month: 3 })
+  assert.equal(olderStripEnd(old, { year: 2025, month: 3 }, now), null)
   assert.equal(olderStripEnd([], { year: 2026, month: 11 }, now), null)
-  assert.equal(olderStripEnd(available, { year: 2026, month: 5 }, now), null)
+  assert.equal(olderStripEnd(available, { year: 2026, month: 2 }, now), null)
 })
 
 test('a selected month outside the strip brings it along', () => {
   const end = { year: 2026, month: 11 }
 
-  assert.deepEqual(stripEndFor({ year: 2026, month: 8 }, end, available, now), end)
-  assert.deepEqual(stripEndFor({ year: 2025, month: 12 }, end, available, now), { year: 2026, month: 5 })
+  assert.deepEqual(stripEndFor({ year: 2026, month: 10 }, end, available, now), end)
+  assert.deepEqual(stripEndFor({ year: 2026, month: 8 }, end, available, now), { year: 2026, month: 10 })
+  assert.deepEqual(stripEndFor({ year: 2025, month: 12 }, end, available, now), { year: 2026, month: 2 })
   assert.deepEqual(stripEndFor({ year: 2026, month: 11 }, { year: 2026, month: 5 }, available, now), { year: 2027, month: 1 })
 })
 
@@ -59,7 +61,7 @@ test('the month picker is a heading over a strip of month buttons, with an arrow
   const picker = await read('app/components/MonthSelector.vue')
 
   assert.match(picker, /<h2[\s\S]*text-3xl[\s\S]*monthPickerLabel\(shown, now\)[\s\S]*<\/h2>/)
-  assert.match(picker, /<\/h2>[\s\S]*aria-label="Earlier months"[\s\S]*v-for="month in strip"[\s\S]*\{\{ month\.letter \}\}[\s\S]*v-if="!currentInStrip"[\s\S]*Go to current month/)
+  assert.match(picker, /<\/h2>[\s\S]*aria-label="Earlier months"[\s\S]*v-for="month in strip"[\s\S]*\{\{ month\.abbreviation \}\}[\s\S]*v-if="!currentInStrip"[\s\S]*Go to current month/)
   assert.doesNotMatch(picker, /UPopover|MONTHS_ABBR|Previous|Next/)
 })
 

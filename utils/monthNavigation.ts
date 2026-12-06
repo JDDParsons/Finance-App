@@ -12,7 +12,7 @@ export function monthPickerLabel({ year, month }: Month, now = new Date()) {
 }
 
 /** How many months the strip shows at once. */
-export const STRIP_SIZE = 6
+export const STRIP_SIZE = 3
 
 const monthAt = (index: number): Month => ({ year: Math.floor(index / 12), month: (index % 12) + 1 })
 const currentOf = (now: Date): Month => ({ year: now.getFullYear(), month: now.getMonth() + 1 })
@@ -27,9 +27,9 @@ export function oldestMonth(available: Month[], now = new Date()): Month {
   return monthAt(Math.min(monthIndex(currentOf(now)), ...available.map(monthIndex)))
 }
 
-/** The month's first letter, for its button. */
-export function monthLetter({ year, month }: Month) {
-  return new Date(year, month - 1, 1).toLocaleDateString('en-US', { month: 'long' }).charAt(0)
+/** The month's first three letters, for its button. */
+export function monthAbbreviation({ year, month }: Month) {
+  return new Date(year, month - 1, 1).toLocaleDateString('en-US', { month: 'short' })
 }
 
 /**
@@ -40,7 +40,7 @@ export function monthStrip(available: Month[], end: Month, now = new Date(), siz
   const openable = new Set([...available.map(monthIndex), monthIndex(currentOf(now))])
   return Array.from({ length: size }, (_, position) => {
     const month = monthAt(monthIndex(end) - size + 1 + position)
-    return { ...month, letter: monthLetter(month), enabled: openable.has(monthIndex(month)) }
+    return { ...month, abbreviation: monthAbbreviation(month), enabled: openable.has(monthIndex(month)) }
   })
 }
 
