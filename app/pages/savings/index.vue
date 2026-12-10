@@ -49,7 +49,7 @@ onMounted(() => {
   loadMonths(true)
 })
 onUnmounted(() => document.removeEventListener('visibilitychange', refreshToday))
-// A reload of the app data can replace the totals with ones that miss the oldest month
+// A new month (the app left open into it) or a cleared cache can leave a month missing
 watch([today, () => savingsStore.knownTotals], () => loadMonths())
 
 const chartSpan = ref(6)

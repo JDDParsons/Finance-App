@@ -47,3 +47,13 @@ test('the home card opens a breakdown that starts collapsed and talks of income 
   assert.match(breakdown, /Income and expenses/)
   assert.doesNotMatch(breakdown, /Savings Breakdown|Total Saved|Budget Savings/)
 })
+
+test('a data refresh keeps the savings totals already held, so the chart does not reload', () => {
+  const store = read('app/stores/savings.ts')
+
+  // hydrate merges the bootstrap's 12 months into the cache instead of replacing it
+  assert.match(store, /function hydrate\(totals: SavingsTotal\[\]\) \{\s*cache\.value = \{\s*\.\.\.cache\.value,/)
+  // The month watch follows the month's value; a refresh hydrates a new, equal selectedMonth
+  assert.match(store, /watch\(\(\) => cacheKey\(financeStore\.selectedMonth\.year, financeStore\.selectedMonth\.month\)/)
+  assert.doesNotMatch(store, /watch\(\(\) => financeStore\.selectedMonth,|suppressNextMonthRefresh/)
+})

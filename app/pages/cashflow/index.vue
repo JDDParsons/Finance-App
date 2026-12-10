@@ -13,8 +13,9 @@ function openDay(dateKey: string) {
   isDayOpen.value = true
 }
 
-// The open day belongs to the month on screen
-watch(() => store.selectedMonth, () => { isDayOpen.value = false })
+// The open day belongs to the month on screen. Watch the month's value, not the object:
+// every data refresh hydrates the store with a new (equal) selectedMonth object.
+watch(() => `${store.selectedMonth.year}-${store.selectedMonth.month}`, () => { isDayOpen.value = false })
 </script>
 
 <template>
