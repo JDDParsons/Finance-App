@@ -47,7 +47,9 @@ test('cash flow has no tabs or month-long lists on mobile; days open from the ca
   assert.doesNotMatch(page, /SegmentedControl|AllExpenses|AllIncome|AllTransfers|transactionView/)
   assert.match(page, /<CashflowDailySpendingCalendar[\s\S]*?@select="openDay"/)
   assert.match(page, /<CashflowDayTransactionsSheet v-model:open="isDayOpen" :date="selectedDate"/)
-  assert.match(page, /watch\(\(\) => store\.selectedMonth[\s\S]*?isDayOpen\.value = false/)
+  // Closes on a real month change only: a refresh hydrates a new, equal selectedMonth object
+  assert.match(page, /watch\(\(\) => `\$\{store\.selectedMonth\.year\}-\$\{store\.selectedMonth\.month\}`, \(\) => \{ isDayOpen\.value = false \}\)/)
+  assert.doesNotMatch(page, /watch\(\(\) => store\.selectedMonth,/)
 })
 
 test('the day sheet lists expenses, then income, then transfers', async () => {
