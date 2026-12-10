@@ -28,7 +28,6 @@ export const useSavingsStore = defineStore('savings', () => {
   const loadingKeys = ref<Set<string>>(new Set())
   const error = ref<string | null>(null)
   const initialized = ref(false)
-  let suppressNextMonthRefresh = false
 
   // The 12 month slots (newest first)
   const trailingMonths = computed(() => {
@@ -185,26 +184,28 @@ export const useSavingsStore = defineStore('savings', () => {
     return ensureCompleted(today, 3)
   }
 
-  // Re-fetch when selected month changes
-  watch(() => financeStore.selectedMonth, () => {
-    if (suppressNextMonthRefresh) {
-      suppressNextMonthRefresh = false
-      return
-    }
+  // Fetch the months missing from the new window when the selected month changes. Watch the
+  // month's value, not the object: every data refresh hydrates a new, equal selectedMonth.
+  watch(() => cacheKey(financeStore.selectedMonth.year, financeStore.selectedMonth.month), () => {
     fetchAll()
-  }, { deep: true })
+  })
 
   function invalidateCache() {
     cache.value = {}
     initialized.value = false
   }
 
+  // Merged into the totals already held: the bootstrap covers only the 12 months up to the
+  // selected one, and dropping the others made the Savings page fetch them again (and swap
+  // its chart for a loading state) on every refresh.
   function hydrate(totals: SavingsTotal[]) {
-    suppressNextMonthRefresh = true
-    cache.value = Object.fromEntries(totals.map(total => [
-      cacheKey(total.year, total.month),
-      { income: total.income, expenses: total.expenses },
-    ]))
+    cache.value = {
+      ...cache.value,
+      ...Object.fromEntries(totals.map(total => [
+        cacheKey(total.year, total.month),
+        { income: total.income, expenses: total.expenses },
+      ])),
+    }
     initialized.value = true
     error.value = null
   }
